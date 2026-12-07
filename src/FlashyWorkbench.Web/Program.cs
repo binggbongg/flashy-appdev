@@ -163,4 +163,11 @@ app.MapAuthEndpoints();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
+app.MapGet("/health", () =>
+    Results.Ok(new
+    {
+        status = "healthy"
+    }))
+    .AllowAnonymous();
+
 app.Run();

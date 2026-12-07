@@ -1,0 +1,42 @@
+# Git
+.git
+.github
+
+# Build output
+**/bin
+**/obj
+**/publish
+
+# Node.js
+**/node_modules
+**/npm-debug.log
+
+# IDE
+.vs
+.vscode
+.idea
+**/*.user
+**/*.suo
+
+# Test output
+**/TestResults
+**/coverage
+tests
+
+# Local environment
+.env
+.env.*
+**/secrets.json
+**/appsettings.Development.json
+**/appsettings.Local.json
+
+# Certificates and private keys
+**/*.pfx
+**/*.pem
+**/*.key
+**/*.cer
+**/*.crt
+
+# Documentation
+docs
+README.md
