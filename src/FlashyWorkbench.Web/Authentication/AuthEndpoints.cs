@@ -5,6 +5,8 @@ using FlashyWorkbench.Infrastructure.Integrations.Supabase;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Antiforgery;
+using FlashyWorkbench.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace FlashyWorkbench.Web.Authentication;
 
@@ -26,12 +28,13 @@ public static class AuthEndpoints
     private static async Task<IResult> LoginAsync(
         HttpContext context,
         SupabaseAuthService authService,
-        IAntiforgery antiforgery)
+        IAntiforgery antiforgery,
+        IDbContextFactory<AppDbContext> dbContextFactory,
+        ILoggerFactory loggerFactory)
     {
         if (!await antiforgery.IsRequestValidAsync(context))
         {
-            return Results.BadRequest(
-                "Invalid request.");
+            return Results.BadRequest("Invalid request.");
         }
 
         var form = await context.Request.ReadFormAsync();
@@ -52,10 +55,34 @@ public static class AuthEndpoints
             password,
             context.RequestAborted);
 
-        if (!result.Succeeded)
+        if (!result.Succeeded
+            || result.UserId is not Guid userId
+            || userId == Guid.Empty
+            || string.IsNullOrWhiteSpace(result.Email)
+            || result.ExpiresIn <= 0)
         {
             return Results.LocalRedirect(
                 "/login?error=failed");
+        }
+
+        try
+        {
+            await EnsureUserProfileAsync(
+                dbContextFactory,
+                userId,
+                context.RequestAborted);
+        }
+        catch (Exception ex)
+            when (ex is not OperationCanceledException)
+        {
+            loggerFactory
+                .CreateLogger("ProfileProvisioning")
+                .LogError(
+                    "Application profile provisioning failed. Error type: {ErrorType}",
+                    ex.GetType().Name);
+
+            return Results.LocalRedirect(
+                "/login?error=profile");
         }
 
         if (!await CreateSessionAsync(context, result))
@@ -149,6 +176,9 @@ public static class AuthEndpoints
             return false;
         }
 
+        var expiresAt = DateTimeOffset.UtcNow.AddSeconds(
+            Math.Min(result.ExpiresIn, 3600));
+
         var claims = new List<Claim>
         {
             new(
@@ -161,22 +191,21 @@ public static class AuthEndpoints
 
             new(
                 ClaimTypes.Name,
-                result.Email)
+                result.Email),
+
+            new(
+                SessionClaims.ExpiresAt,
+                expiresAt.ToUnixTimeSeconds().ToString())
         };
 
         var identity = new ClaimsIdentity(
             claims,
-            CookieAuthenticationDefaults
-                .AuthenticationScheme);
+            CookieAuthenticationDefaults.AuthenticationScheme);
 
         var principal = new ClaimsPrincipal(identity);
 
-        var expiresAt = DateTimeOffset.UtcNow.AddSeconds(
-            Math.Min(result.ExpiresIn, 3600));
-
         await context.SignInAsync(
-            CookieAuthenticationDefaults
-                .AuthenticationScheme,
+            CookieAuthenticationDefaults.AuthenticationScheme,
             principal,
             new AuthenticationProperties
             {
@@ -194,5 +223,28 @@ public static class AuthEndpoints
             && email.Length <= 254
             && new EmailAddressAttribute()
                 .IsValid(email);
+    }
+
+    private static async Task EnsureUserProfileAsync(
+        IDbContextFactory<AppDbContext> dbContextFactory,
+        Guid userId,
+        CancellationToken cancellationToken)
+    {
+        await using var db =
+            await dbContextFactory.CreateDbContextAsync(
+                cancellationToken);
+
+        var now = DateTime.UtcNow;
+        var defaultDisplayName = "Student";
+
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"""
+            INSERT INTO flashy.users
+                ("Id", "DisplayName", "CreatedAt", "UpdatedAt")
+            VALUES
+                ({userId}, {defaultDisplayName}, {now}, {now})
+            ON CONFLICT ("Id") DO NOTHING;
+            """,
+            cancellationToken);
     }
 }

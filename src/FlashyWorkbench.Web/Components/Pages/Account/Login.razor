@@ -28,17 +28,22 @@ else if (Registered == "confirm")
     <div class="border rounded p-3 mb-4 text-sm"
          role="alert">
 
-        @if (Error == "invalid")
-        {
-            <span>Please enter valid credentials.</span>
-        }
-        else
-        {
-            <span>
-                Unable to sign in. Check your credentials and email confirmation status.
-            </span>
-        }
-
+    @if (Error == "invalid")
+    {
+        <span>Please enter valid credentials.</span>
+    }
+    else if (Error == "profile")
+    {
+        <span>
+            Unable to initialize your application profile. Please try again.
+        </span>
+    }
+    else
+    {
+        <span>
+            Unable to sign in. Check your credentials and email confirmation status.
+        </span>
+    }
     </div>
 }
 

@@ -1,0 +1,188 @@
+@using System.Security.Claims
+@using FlashyWorkbench.Core.DTOs.Users
+@using FlashyWorkbench.Infrastructure.Services
+
+@inject UserProfileService ProfileService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject NavigationManager Navigation
+@inject ILogger<ProfileTab> Logger
+
+<div class="border rounded-lg p-4 md:p-6 max-w-2xl">
+    <h2 class="text-lg font-semibold mb-4">
+        User Profile
+    </h2>
+
+    @if (isLoading)
+    {
+        <p>Loading profile...</p>
+    }
+    else if (profile is not null)
+    {
+        <div class="flex flex-col gap-4">
+            <!-- Email -->
+            <div class="flex flex-col gap-1">
+                <label for="profile-email" class="text-sm font-medium">
+                    Email address
+                </label>
+                <input id="profile-email" 
+                        type="email" 
+                        value="@email" 
+                        readonly 
+                        class="border rounded px-3 py-2" />
+                <p class="text-xs">
+                    Email is managed through authentication.
+                </p>
+            </div>
+
+            <!-- Display name -->
+            <div class="flex flex-col gap-1">
+                <label for="display-name" class="text-sm font-medium">
+                    Display name
+                </label>
+
+                <input id="display-name" 
+                        type="text"
+                        maxlength="150"
+                       @bind="displayName"
+                       @bind:event="oninput"
+                       class="border rounded px-3 py-2" />
+            </div>
+
+            <!-- Account information -->
+            <div class="border-t pt-4">
+                <p class="text-sm font-medium">
+                    Account created
+                </p>
+                <p class="text-sm">
+                    @profile.CreatedAt.ToString("yyyy-MM-dd")
+                </p>
+            </div>
+
+            <!-- Save button -->
+            <div>
+                <button type="button"
+                        disabled="@isSaving"
+                        @onclick="SaveProfileAsync"
+                        class="border rounded px-4 py-2 hover:bg-gray-100 disabled:opacity-50">
+                    @(isSaving ? "Saving..." : "Save Changes")
+                </button>
+            </div>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(message))
+    {
+        <div class="border rounded p-3 mt-4 text-sm"
+             role="status">
+            @message
+        </div>
+    }
+
+    @if (requiresLogin)
+    {
+        <a href="/login"
+           data-enhance-nav="false"
+           class="inline-block mt-4 underline">
+            Sign in again
+        </a>
+    }
+</div>
+
+@code {
+    private UserProfileDto? profile;
+
+    private string email = string.Empty;
+    private string displayName = string.Empty;
+    private string? message;
+
+    private bool isLoading = true;
+    private bool isSaving;
+    private bool requiresLogin;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var authState =
+                await AuthenticationStateProvider
+                    .GetAuthenticationStateAsync();
+
+            email = authState.User.FindFirst(
+                ClaimTypes.Email)?.Value
+                ?? string.Empty;
+
+            profile =
+                await ProfileService.GetMyProfileAsync();
+
+            if (profile is null)
+            {
+                message =
+                    "Profile not found. Please sign in again.";
+
+                requiresLogin = true;
+                return;
+            }
+
+            displayName = profile.DisplayName;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            message =
+                "Your session has expired. Please sign in again.";
+
+            requiresLogin = true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(
+                "Profile loading failed. Error type: {ErrorType}",
+                ex.GetType().Name);
+
+            message = "Unable to load your profile.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task SaveProfileAsync()
+    {
+        if (isSaving) return;
+
+        message = null;
+
+        if (string.IsNullOrWhiteSpace(displayName) || displayName.Trim().Length > 150)
+        {
+            message = "Enter a display name of 1 to 150 characters.";
+            return;
+        }
+
+        isSaving = true;
+
+        try
+        {
+            profile =
+                await ProfileService.UpdateMyProfileAsync(displayName);
+            displayName = profile.DisplayName;
+            message = "Profile updated successfully.";
+        }
+        catch (UnauthorizedAccessException)
+        {
+            message = "Your session has expired. Please sign in again.";
+            requiresLogin = true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(
+                "Profile update failed. Error type: {ErrorType}",
+                ex.GetType().Name);
+
+            message = "Unable to update your profile.";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}

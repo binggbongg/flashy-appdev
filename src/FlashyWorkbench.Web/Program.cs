@@ -4,6 +4,8 @@ using FlashyWorkbench.Infrastructure.Persistence;
 using FlashyWorkbench.Infrastructure.Integrations.Supabase;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using FlashyWorkbench.Core.Interfaces;
+using FlashyWorkbench.Infrastructure.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -93,6 +95,14 @@ builder.Services
 
 builder.Services.AddAuthorization();
 builder.Services.AddCascadingAuthenticationState();
+
+// Application user services ----
+
+builder.Services.AddScoped<
+    ICurrentUserService,
+    CurrentUserService>();
+
+builder.Services.AddScoped<UserProfileService>();
 
 // Blazor services ----
 
