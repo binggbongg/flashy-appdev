@@ -16,46 +16,32 @@
     @switch (activeTab)
     {
         case "All Flashcards":
-
             <div>
                 <EmptyState
                     Title="Flashcard Workbench"
                     Description="Flashcard management will appear here." />
             </div>
-
             break;
-
         case "Decks":
-
             <div>
-                <EmptyState
-                    Title="Deck Management"
-                    Description="Manage your flashcard collections." />
+                <DecksTab />
             </div>
-
             break;
-
         case "Tags":
-
             <div>
                 <EmptyState
                     Title="Tag Management"
                     Description="Organize flashcards using tags." />
             </div>
-
             break;
-
         case "Archived":
-
             <div>
                 <EmptyState
                     Title="Archived Flashcards"
                     Description="Archived flashcards will appear here." />
             </div>
-
             break;
     }
-
 </div>
 
 @code {

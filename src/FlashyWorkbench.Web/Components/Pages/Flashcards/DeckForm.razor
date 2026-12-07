@@ -1,0 +1,108 @@
+@using FlashyWorkbench.Core.DTOs.Decks
+
+<div class="border rounded-lg p-4 md:p-6 mb-6">
+    <h2 class="text-lg font-semibold mb-4">
+        @(IsEditing ? "Edit Deck" : "Create Deck")
+    </h2>
+
+    <EditForm Model="@Model"
+              OnValidSubmit="SubmitAsync">
+        <DataAnnotationsValidator />
+        <div class="flex flex-col gap-4">
+            <!-- Deck name -->
+            <div class="flex flex-col gap-1">
+                <label for="deck-name" class="text-sm font-medium">
+                    Deck Name
+                </label>
+
+                <InputText id="deck-name"
+                           @bind-Value="Model.Name"
+                           maxlength="150"
+                           placeholder="Enter deck name"
+                           disabled="@IsSaving"
+                           class="border rounded px-3 py-2" />
+
+                <ValidationMessage
+                    For="@(() => Model.Name)" />
+            </div>
+
+            <!-- Description -->
+            <div class="flex flex-col gap-1">
+                <label for="deck-description" class="text-sm font-medium">
+                    Description (Optional)
+                </label>
+
+                <InputTextArea
+                    id="deck-description"
+                    @bind-Value="Model.Description"
+                    maxlength="2000"
+                    rows="4"
+                    disabled="@IsSaving"
+                    placeholder="Describe this deck"
+                    class="border rounded px-3 py-2" />
+
+                <ValidationMessage
+                    For="@(() => Model.Description)" />
+            </div>
+
+            <!-- Form actions -->
+            <div class="flex flex-wrap gap-2">
+                <button type="submit"
+                        disabled="@IsSaving"
+                        class="border rounded px-4 py-2
+                               hover:bg-gray-100
+                               disabled:opacity-50">
+
+                    @(IsSaving
+                        ? "Saving..."
+                        : IsEditing
+                            ? "Save Changes"
+                            : "Create Deck")
+                </button>
+
+                <button type="button"
+                        disabled="@IsSaving"
+                        @onclick="CancelAsync"
+                        class="border rounded px-4 py-2
+                               hover:bg-gray-100
+                               disabled:opacity-50">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </EditForm>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public DeckFormDto Model { get; set; }
+        = new();
+
+    [Parameter]
+    public bool IsEditing { get; set; }
+
+    [Parameter]
+    public bool IsSaving { get; set; }
+
+    [Parameter]
+    public EventCallback OnSave { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private async Task SubmitAsync()
+    {
+        if (!IsSaving)
+        {
+            await OnSave.InvokeAsync();
+        }
+    }
+
+    private async Task CancelAsync()
+    {
+        if (!IsSaving)
+        {
+            await OnCancel.InvokeAsync();
+        }
+    }
+}

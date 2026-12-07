@@ -1,0 +1,591 @@
+@using FlashyWorkbench.Core.DTOs.Decks
+@using FlashyWorkbench.Infrastructure.Services
+
+@inject DeckService DeckService
+@inject ILogger<DecksTab> Logger
+
+<div>
+    <!-- Section header -->
+    <div class="flex flex-wrap items-center
+                justify-between gap-3 mb-4">
+        <h2 class="text-lg font-semibold">
+            Deck Management
+        </h2>
+
+        @if (!showArchived)
+        {
+            <button type="button"
+                    disabled="@(isBusy || showForm)"
+                    @onclick="OpenCreateForm"
+                    class="border rounded px-4 py-2
+                           hover:bg-gray-100
+                           disabled:opacity-50">
+                + Create Deck
+            </button>
+        }
+    </div>
+
+    <!-- Active / archived selection -->
+    <div class="flex flex-wrap gap-2 mb-4">
+        <button type="button"
+                disabled="@isBusy"
+                class="@GetFilterClass(false)"
+                @onclick="() => ChangeFilterAsync(false)">
+            Active Decks
+        </button>
+
+        <button type="button"
+                disabled="@isBusy"
+                class="@GetFilterClass(true)"
+                @onclick="() => ChangeFilterAsync(true)">
+            Archived Decks
+        </button>
+
+        <button type="button"
+                disabled="@isBusy"
+                @onclick="RefreshAsync"
+                class="border rounded px-3 py-2 text-sm">
+            Refresh
+        </button>
+    </div>
+
+    <!-- Messages -->
+    @if (!string.IsNullOrWhiteSpace(message))
+    {
+        <div class="border rounded p-3 mb-4 text-sm"
+             role="status">
+            @message
+        </div>
+    }
+
+    @if (requiresLogin)
+    {
+        <a href="/login"
+           data-enhance-nav="false"
+           class="inline-block underline mb-4">
+            Sign in again
+        </a>
+    }
+
+    <!-- Create / edit form -->
+    @if (showForm && !requiresLogin)
+    {
+        <DeckForm @key="formModel"
+                  Model="@formModel"
+                  IsEditing="@editingDeckId.HasValue"
+                  IsSaving="@isBusy"
+                  OnSave="SaveDeckAsync"
+                  OnCancel="CloseForm" />
+    }
+
+    <!-- Archive confirmation -->
+    @if (pendingArchive is not null && !requiresLogin)
+    {
+        <div class="border rounded-lg p-4 mb-4">
+            <h3 class="font-semibold">
+                Archive @pendingArchive.Name?
+            </h3>
+
+            <p class="text-sm mt-2">
+                This deck and its flashcards will be hidden from the active workbench. No flashcards will be deleted.
+            </p>
+
+            <div class="flex gap-2 mt-4">
+                <button type="button"
+                        disabled="@isBusy"
+                        @onclick="ConfirmArchiveAsync"
+                        class="border rounded px-4 py-2">
+                    Confirm Archive
+                </button>
+
+                <button type="button"
+                        disabled="@isBusy"
+                        @onclick="CancelArchive"
+                        class="border rounded px-4 py-2">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    }
+
+    <!-- Deck list -->
+    @if (isLoading)
+    {
+        <p role="status">Loading decks...</p>
+    }
+    else if (loadFailed)
+    {
+        <EmptyState
+            Title="Unable to Load Decks"
+            Description="Refresh the list or sign in again if your session expired." />
+    }
+    else if (decks.Count == 0)
+    {
+        <EmptyState
+            Title="@(showArchived
+                ? "No Archived Decks"
+                : "No Decks Yet")"
+            Description="@(showArchived
+                ? "Archived decks will appear here."
+                : "Create your first deck to organize your flashcards.")" />
+    }
+    else
+    {
+        <div class="grid grid-cols-1
+                    md:grid-cols-2 xl:grid-cols-3 gap-4">
+            @foreach (var deck in decks)
+            {
+                <div @key="deck.Id"
+                     class="border rounded-lg p-4
+                            flex flex-col gap-3">
+                    <div>
+                        <h3 class="text-lg font-semibold
+                                   break-words">
+                            @deck.Name
+                        </h3>
+
+                        @if (!string.IsNullOrWhiteSpace(
+                            deck.Description))
+                        {
+                            <p class="text-sm mt-1
+                                      break-words">
+                                @deck.Description
+                            </p>
+                        }
+                        else
+                        {
+                            <p class="text-sm mt-1">
+                                No description
+                            </p>
+                        }
+                    </div>
+
+                    <div class="border-t pt-3">
+                        <p class="text-sm">
+                            @deck.FlashcardCount flashcard(s)
+                            not individually archived
+                        </p>
+
+                        <p class="text-xs mt-1">
+                            Updated:
+                            @deck.UpdatedAt.ToString(
+                                "MMM dd, yyyy") UTC
+                        </p>
+                    </div>
+
+                    <!-- Deck actions -->
+                    <div class="flex flex-wrap gap-2
+                                mt-auto pt-2">
+                        @if (!deck.IsArchived)
+                        {
+                            <button type="button"
+                                    disabled="@(isBusy || requiresLogin)"
+                                    @onclick="() => OpenEditForm(deck)"
+                                    class="border rounded
+                                           px-3 py-2 text-sm
+                                           hover:bg-gray-100">
+                                Edit
+                            </button>
+
+                            <button type="button"
+                                    disabled="@(isBusy || requiresLogin)"
+                                    @onclick="() => RequestArchive(deck)"
+                                    class="border rounded
+                                           px-3 py-2 text-sm
+                                           hover:bg-gray-100">
+                                Archive
+                            </button>
+                        }
+                        else
+                        {
+                            <button type="button"
+                                    disabled="@(isBusy || requiresLogin)"
+                                    @onclick="() => RestoreDeckAsync(deck.Id)"
+                                    class="border rounded
+                                           px-3 py-2 text-sm
+                                           hover:bg-gray-100">
+                                Restore
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <p class="text-sm mt-4">
+            Showing @decks.Count
+            @(showArchived ? "archived" : "active")
+            deck(s).
+        </p>
+    }
+
+</div>
+
+@code {
+    private IReadOnlyList<DeckDto> decks =
+        Array.Empty<DeckDto>();
+
+    private DeckFormDto formModel = new();
+
+    private Guid? editingDeckId;
+
+    private DeckDto? pendingArchive;
+
+    private bool showForm;
+    private bool showArchived;
+
+    private bool isLoading = true;
+    private bool isBusy;
+    private bool loadFailed;
+    private bool requiresLogin;
+
+    private string? message;
+
+    // ============================
+    // Initial loading
+    // ============================
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshAsync();
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (isBusy)
+        {
+            return;
+        }
+
+        isBusy = true;
+        message = null;
+
+        try
+        {
+            await LoadDecksAsync();
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private async Task LoadDecksAsync()
+    {
+        isLoading = true;
+        loadFailed = false;
+
+        try
+        {
+            decks = await DeckService.GetDecksAsync(
+                showArchived);
+
+            requiresLogin = false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            decks = Array.Empty<DeckDto>();
+
+            loadFailed = true;
+            requiresLogin = true;
+
+            message =
+                "Your session has expired. Please sign in again.";
+        }
+        catch (Exception ex)
+        {
+            decks = Array.Empty<DeckDto>();
+            loadFailed = true;
+
+            Logger.LogError(
+                "Deck loading failed. Error type: {ErrorType}",
+                ex.GetType().Name);
+
+            message = "Unable to load your decks.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    // ============================
+    // Change active / archived view
+    // ============================
+
+    private async Task ChangeFilterAsync(bool archived)
+    {
+        if (isBusy)
+        {
+            return;
+        }
+
+        showArchived = archived;
+
+        CloseForm();
+        pendingArchive = null;
+
+        await RefreshAsync();
+    }
+
+    private string GetFilterClass(bool archived)
+    {
+        const string baseClass =
+            "border rounded px-3 py-2 text-sm";
+
+        return showArchived == archived
+            ? $"{baseClass} bg-gray-200 font-semibold"
+            : $"{baseClass} hover:bg-gray-100";
+    }
+
+    // ============================
+    // Open and close forms
+    // ============================
+
+    private void OpenCreateForm()
+    {
+        if (isBusy || requiresLogin)
+        {
+            return;
+        }
+
+        editingDeckId = null;
+        pendingArchive = null;
+
+        formModel = new DeckFormDto();
+
+        message = null;
+        showForm = true;
+    }
+
+    private void OpenEditForm(DeckDto deck)
+    {
+        if (isBusy || requiresLogin)
+        {
+            return;
+        }
+
+        editingDeckId = deck.Id;
+        pendingArchive = null;
+
+        formModel = new DeckFormDto
+        {
+            Name = deck.Name,
+            Description = deck.Description
+        };
+
+        message = null;
+        showForm = true;
+    }
+
+    private void CloseForm()
+    {
+        showForm = false;
+        editingDeckId = null;
+
+        formModel = new DeckFormDto();
+    }
+
+    // ============================
+    // Create or update a deck
+    // ============================
+
+    private async Task SaveDeckAsync()
+    {
+        if (isBusy || requiresLogin)
+        {
+            return;
+        }
+
+        isBusy = true;
+        message = null;
+
+        try
+        {
+            if (editingDeckId.HasValue)
+            {
+                await DeckService.UpdateDeckAsync(
+                    editingDeckId.Value,
+                    formModel);
+
+                message = "Deck updated successfully.";
+            }
+            else
+            {
+                await DeckService.CreateDeckAsync(
+                    formModel);
+
+                message = "Deck created successfully.";
+            }
+
+            CloseForm();
+
+            await LoadDecksAsync();
+        }
+        catch (Exception ex)
+        {
+            HandleOperationError(ex);
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    // ============================
+    // Archive confirmation
+    // ============================
+
+    private void RequestArchive(DeckDto deck)
+    {
+        if (isBusy || requiresLogin)
+        {
+            return;
+        }
+
+        CloseForm();
+
+        pendingArchive = deck;
+        message = null;
+    }
+
+    private void CancelArchive()
+    {
+        pendingArchive = null;
+    }
+
+    private async Task ConfirmArchiveAsync()
+    {
+        if (isBusy
+            || requiresLogin
+            || pendingArchive is null)
+        {
+            return;
+        }
+
+        var deckId = pendingArchive.Id;
+
+        await ChangeArchiveStatusAsync(
+            deckId,
+            true);
+    }
+
+    // ============================
+    // Restore deck
+    // ============================
+
+    private Task RestoreDeckAsync(Guid deckId)
+    {
+        return ChangeArchiveStatusAsync(
+            deckId,
+            false);
+    }
+
+    private async Task ChangeArchiveStatusAsync(
+        Guid deckId,
+        bool archived)
+    {
+        if (isBusy || requiresLogin)
+        {
+            return;
+        }
+
+        isBusy = true;
+        message = null;
+
+        try
+        {
+            if (archived)
+            {
+                await DeckService.ArchiveDeckAsync(
+                    deckId);
+
+                message =
+                    "Deck archived successfully.";
+            }
+            else
+            {
+                await DeckService.RestoreDeckAsync(
+                    deckId);
+
+                message =
+                    "Deck restored successfully.";
+            }
+
+            pendingArchive = null;
+
+            await LoadDecksAsync();
+        }
+        catch (Exception ex)
+        {
+            HandleOperationError(ex);
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    // ============================
+    // Error handling
+    // ============================
+
+    private void HandleOperationError(Exception ex)
+    {
+        switch (ex)
+        {
+            case UnauthorizedAccessException:
+
+                requiresLogin = true;
+
+                message =
+                    "Your session has expired. Please sign in again.";
+
+                break;
+
+            case ArgumentException:
+
+                message = ex.Message;
+
+                break;
+
+            case InvalidOperationException
+                when ex.Message.StartsWith(
+                    "A deck with this name",
+                    StringComparison.Ordinal):
+
+                message = ex.Message;
+
+                break;
+
+            case InvalidOperationException
+                when ex.Message.StartsWith(
+                    "The deck could not be saved",
+                    StringComparison.Ordinal):
+
+                message =
+                    "Unable to save this deck. " +
+                    "Check for duplicate deck names.";
+
+                break;
+
+            case KeyNotFoundException:
+
+                message =
+                    "The requested deck is no longer available.";
+
+                break;
+
+            default:
+
+                Logger.LogError(
+                    "Deck operation failed. Error type: {ErrorType}",
+                    ex.GetType().Name);
+
+                message =
+                    "Unable to complete the deck operation.";
+
+                break;
+        }
+    }
+}
