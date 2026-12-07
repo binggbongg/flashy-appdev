@@ -1,40 +1,77 @@
+using FlashyWorkbench.Core.Entities.Identity;
 using FlashyWorkbench.Core.Entities.Flashcards;
+using FlashyWorkbench.Core.Entities.Integrations;
 using Microsoft.EntityFrameworkCore;
 
 namespace FlashyWorkbench.Infrastructure.Persistence;
 
 public class AppDbContext : DbContext
 {
-    public AppDbContext(DbContextOptions<AppDbContext> options)
+    public AppDbContext(
+        DbContextOptions<AppDbContext> options)
         : base(options)
     {
     }
 
+    // ============================
+    // Core entities
+    // ============================
+
+    public DbSet<User> Users => Set<User>();
+
+    public DbSet<Deck> Decks => Set<Deck>();
+
     public DbSet<Flashcard> Flashcards => Set<Flashcard>();
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    public DbSet<Tag> Tags => Set<Tag>();
+
+    public DbSet<FlashcardTag> FlashcardTags
+        => Set<FlashcardTag>();
+
+    // ============================
+    // Google Sheets integration
+    // ============================
+
+    public DbSet<GoogleSheetConnection> GoogleSheetConnections
+        => Set<GoogleSheetConnection>();
+
+    public DbSet<GoogleSheetMapping> GoogleSheetMappings
+        => Set<GoogleSheetMapping>();
+
+    // ============================
+    // Anki integration
+    // ============================
+
+    public DbSet<AnkiConnection> AnkiConnections
+        => Set<AnkiConnection>();
+
+    public DbSet<AnkiNoteMapping> AnkiNoteMappings
+        => Set<AnkiNoteMapping>();
+
+    public DbSet<AnkiCard> AnkiCards
+        => Set<AnkiCard>();
+
+    // ============================
+    // Synchronization
+    // ============================
+
+    public DbSet<SyncJob> SyncJobs
+        => Set<SyncJob>();
+
+    public DbSet<SyncLog> SyncLogs
+        => Set<SyncLog>();
+
+    public DbSet<SyncConflict> SyncConflicts
+        => Set<SyncConflict>();
+
+    protected override void OnModelCreating(
+        ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
         modelBuilder.HasDefaultSchema("flashy");
 
-        modelBuilder.Entity<Flashcard>(entity =>
-        {
-            entity.ToTable("flashcards");
-
-            entity.HasKey(f => f.Id);
-
-            entity.Property(f => f.Question)
-                .IsRequired();
-
-            entity.Property(f => f.Answer)
-                .IsRequired();
-
-            entity.Property(f => f.CreatedAt)
-                .IsRequired();
-
-            entity.Property(f => f.UpdatedAt)
-                .IsRequired();
-        });
+        modelBuilder.ApplyConfigurationsFromAssembly(
+            typeof(AppDbContext).Assembly);
     }
 }

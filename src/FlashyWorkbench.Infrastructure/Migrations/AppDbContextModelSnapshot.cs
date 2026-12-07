@@ -23,7 +23,44 @@ namespace FlashyWorkbench.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Flashcard", b =>
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Flashcards.Deck", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<bool>("IsArchived")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("decks", "flashy");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Flashcards.Flashcard", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -33,8 +70,25 @@ namespace FlashyWorkbench.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<long>("ContentVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L);
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DeckId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Explanation")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsArchived")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<string>("Question")
                         .IsRequired()
@@ -43,9 +97,160 @@ namespace FlashyWorkbench.Infrastructure.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
+                    b.HasIndex("UserId", "DeckId", "IsArchived");
+
                     b.ToTable("flashcards", "flashy");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Flashcards.FlashcardTag", b =>
+                {
+                    b.Property<Guid>("FlashcardId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TagId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("FlashcardId", "TagId");
+
+                    b.HasIndex("UserId", "FlashcardId");
+
+                    b.HasIndex("UserId", "TagId");
+
+                    b.ToTable("flashcard_tags", "flashy");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Flashcards.Tag", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("tags", "flashy");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Identity.User", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("users", "flashy");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Flashcards.Deck", b =>
+                {
+                    b.HasOne("FlashyWorkbench.Core.Entities.Identity.User", "User")
+                        .WithMany("Decks")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Flashcards.Flashcard", b =>
+                {
+                    b.HasOne("FlashyWorkbench.Core.Entities.Flashcards.Deck", "Deck")
+                        .WithMany("Flashcards")
+                        .HasForeignKey("UserId", "DeckId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Deck");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Flashcards.FlashcardTag", b =>
+                {
+                    b.HasOne("FlashyWorkbench.Core.Entities.Flashcards.Flashcard", "Flashcard")
+                        .WithMany("FlashcardTags")
+                        .HasForeignKey("UserId", "FlashcardId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FlashyWorkbench.Core.Entities.Flashcards.Tag", "Tag")
+                        .WithMany("FlashcardTags")
+                        .HasForeignKey("UserId", "TagId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Flashcard");
+
+                    b.Navigation("Tag");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Flashcards.Tag", b =>
+                {
+                    b.HasOne("FlashyWorkbench.Core.Entities.Identity.User", "User")
+                        .WithMany("Tags")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Flashcards.Deck", b =>
+                {
+                    b.Navigation("Flashcards");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Flashcards.Flashcard", b =>
+                {
+                    b.Navigation("FlashcardTags");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Flashcards.Tag", b =>
+                {
+                    b.Navigation("FlashcardTags");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Identity.User", b =>
+                {
+                    b.Navigation("Decks");
+
+                    b.Navigation("Tags");
                 });
 #pragma warning restore 612, 618
         }
