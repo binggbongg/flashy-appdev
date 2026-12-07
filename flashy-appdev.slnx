@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FlashyWorkbench.Core/FlashyWorkbench.Core.csproj" />
+    <Project Path="src/FlashyWorkbench.Infrastructure/FlashyWorkbench.Infrastructure.csproj" />
+    <Project Path="src/FlashyWorkbench.Web/FlashyWorkbench.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FlashyWorkbench.Tests/FlashyWorkbench.Tests.csproj" />
+  </Folder>
+</Solution>

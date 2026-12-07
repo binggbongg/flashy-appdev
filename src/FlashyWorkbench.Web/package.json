@@ -1,0 +1,18 @@
+{
+  "name": "flashyworkbench.web",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "css:build": "tailwindcss -i ./Styles/input.css -o ./wwwroot/tailwind.css --minify",
+    "css:watch": "tailwindcss -i ./Styles/input.css -o ./wwwroot/tailwind.css --watch"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}
