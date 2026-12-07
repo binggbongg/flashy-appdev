@@ -1,0 +1,50 @@
+@using FlashyWorkbench.Core.DTOs.Dashboard
+
+<div class="border rounded-lg p-4">
+    <h2 class="text-lg font-semibold mb-4">
+        Recent Activity
+    </h2>
+
+    @if (Activities.Count == 0)
+    {
+        <EmptyState
+            Title="No Recent Activity"
+            Description="Your flashcard changes, completed tests and synchronization activity will appear here." />
+    }
+    else
+    {
+        <div class="divide-y">
+            @foreach (var activity in Activities)
+            {
+                <div class="flex flex-col sm:flex-row
+                            sm:justify-between gap-2 py-4">
+                    <div class="min-w-0">
+                        <p class="text-xs">
+                            @activity.ActivityType
+                        </p>
+
+                        <h3 class="font-medium">
+                            @activity.Title
+                        </h3>
+
+                        <p class="text-sm mt-1 truncate">
+                            @activity.Description
+                        </p>
+                    </div>
+
+                    <div class="text-sm shrink-0">
+                        @activity.OccurredAt.ToString(
+                            "MMM dd, yyyy HH:mm") UTC
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<DashboardActivityDto>
+        Activities { get; set; }
+        = Array.Empty<DashboardActivityDto>();
+}

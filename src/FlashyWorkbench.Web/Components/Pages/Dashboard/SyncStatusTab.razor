@@ -1,0 +1,138 @@
+@using FlashyWorkbench.Core.DTOs.Dashboard
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <!-- Google Sheets -->
+    <div class="border rounded-lg p-4">
+        <h2 class="text-lg font-semibold mb-4">
+            Google Sheets
+        </h2>
+
+        <div class="flex flex-col gap-3">
+            <div class="flex justify-between gap-2">
+                <span>Status</span>
+
+                <span class="font-medium">
+                    @GetStatus(
+                        Stats.GoogleSheetConnections,
+                        Stats.ConnectedGoogleSheets)
+                </span>
+            </div>
+
+            <div class="flex justify-between">
+                <span>Configured connections</span>
+
+                <span>
+                    @Stats.GoogleSheetConnections
+                </span>
+            </div>
+
+            <div class="flex justify-between">
+                <span>Connected accounts/sheets</span>
+
+                <span>
+                    @Stats.ConnectedGoogleSheets
+                </span>
+            </div>
+
+            <div class="border-t pt-3">
+                <p class="text-sm">Last synchronization</p>
+
+                <p class="text-sm font-medium mt-1">
+                    @FormatDate(
+                        Stats.LastGoogleSheetsSync)
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Anki -->
+    <div class="border rounded-lg p-4">
+        <h2 class="text-lg font-semibold mb-4">
+            Anki Desktop
+        </h2>
+
+        <div class="flex flex-col gap-3">
+            <div class="flex justify-between gap-2">
+                <span>Status</span>
+
+                <span class="font-medium">
+                    @GetStatus(
+                        Stats.AnkiConnections,
+                        Stats.ConnectedAnkiCollections)
+                </span>
+            </div>
+
+            <div class="flex justify-between">
+                <span>Configured collections</span>
+
+                <span>@Stats.AnkiConnections</span>
+            </div>
+
+            <div class="flex justify-between">
+                <span>Connected collections</span>
+
+                <span>
+                    @Stats.ConnectedAnkiCollections
+                </span>
+            </div>
+
+            <div class="border-t pt-3">
+                <p class="text-sm">
+                    Last synchronization
+                </p>
+
+                <p class="text-sm font-medium mt-1">
+                    @FormatDate(Stats.LastAnkiSync)
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-4">
+    <a href="/integrations"
+       class="inline-block border rounded px-4 py-2
+              hover:bg-gray-100">
+        Manage Integrations
+    </a>
+</div>
+
+<p class="text-xs mt-4">
+    Connection statuses are based on the latest saved integration records, not live connectivity.
+</p>
+
+@code {
+    [Parameter, EditorRequired]
+    public DashboardStatsDto Stats { get; set; }
+        = new();
+
+    private static string GetStatus(
+        int total,
+        int connected)
+    {
+        if (total == 0)
+        {
+            return "Not configured";
+        }
+
+        if (connected == 0)
+        {
+            return "Not connected";
+        }
+
+        if (connected < total)
+        {
+            return "Partially connected";
+        }
+
+        return "Connected";
+    }
+
+    private static string FormatDate(DateTime? value)
+    {
+        return value.HasValue
+            ? value.Value.ToString("MMM dd, yyyy HH:mm")
+                + " UTC"
+            : "Never synchronized";
+    }
+}

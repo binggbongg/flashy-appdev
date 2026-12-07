@@ -1,0 +1,143 @@
+@using FlashyWorkbench.Core.DTOs.Dashboard
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <!-- Study performance -->
+    <div class="border rounded-lg p-4">
+        <h2 class="text-lg font-semibold mb-4">
+            Study Performance
+        </h2>
+        @if (Stats.TotalReviews == 0)
+        {
+            <EmptyState
+                Title="No Review History"
+                Description="Import your Anki review history to view study performance." />
+        }
+        else
+        {
+            <div class="grid grid-cols-2 gap-4">
+                <StatCard
+                    Label="Total Rated Reviews"
+                    Value="@Stats.TotalReviews.ToString()" />
+
+                <StatCard
+                    Label="Recall Rate"
+                    Value="@FormatPercentage(Stats.RecallRate)" />
+            </div>
+
+            <div class="mt-4">
+                <div class="flex justify-between text-sm mb-2">
+                    <span>Successful reviews</span>
+
+                    <span>
+                        @Stats.SuccessfulReviews /
+                        @Stats.TotalReviews
+                    </span>
+                </div>
+
+                <progress
+                    class="w-full h-3"
+                    value="@Stats.SuccessfulReviews"
+                    max="@Stats.TotalReviews">
+                </progress>
+            </div>
+        }
+
+    </div>
+    <!-- Syllabus coverage -->
+    <div class="border rounded-lg p-4">
+        <h2 class="text-lg font-semibold mb-4">
+            Syllabus Coverage
+        </h2>
+
+        @if (Stats.TotalSyllabuses == 0)
+        {
+            <EmptyState
+                Title="No Syllabuses"
+                Description="Create a syllabus and assign flashcards to study topics." />
+        }
+        else
+        {
+            <div class="grid grid-cols-2 gap-4">
+                <StatCard
+                    Label="Syllabuses"
+                    Value="@Stats.TotalSyllabuses.ToString()" />
+
+                <StatCard
+                    Label="Active Topics"
+                    Value="@Stats.TotalTopics.ToString()" />
+            </div>
+
+            @if (Stats.TotalTopics > 0)
+            {
+                <div class="mt-4">
+                    <div class="flex justify-between text-sm mb-2">
+                        <span>Topics with flashcards</span>
+
+                        <span>
+                            @FormatPercentage(
+                                Stats.TopicCoverageRate)
+                        </span>
+                    </div>
+
+                    <progress
+                        class="w-full h-3"
+                        value="@Stats.TopicsWithFlashcards"
+                        max="@Stats.TotalTopics">
+                    </progress>
+
+                    <p class="text-sm mt-2">
+                        @Stats.TopicsWithFlashcards of
+                        @Stats.TotalTopics topics
+                        have active flashcards.
+                    </p>
+                </div>
+            }
+        }
+    </div>
+
+    <!-- Additional statistics -->
+    <div class="border rounded-lg p-4">
+        <h2 class="text-lg font-semibold mb-4">
+            Flashcard Organization
+        </h2>
+
+        <div class="grid grid-cols-2 gap-4">
+            <StatCard
+                Label="Total Tags"
+                Value="@Stats.TotalTags.ToString()" />
+
+            <StatCard
+                Label="Imported Anki Cards"
+                Value="@Stats.TotalImportedAnkiCards.ToString()" />
+        </div>
+    </div>
+
+    <!-- Practice test summary -->
+    <div class="border rounded-lg p-4">
+        <h2 class="text-lg font-semibold mb-4">
+            Practice Test Summary
+        </h2>
+
+        <div class="grid grid-cols-2 gap-4">
+            <StatCard
+                Label="Saved Tests"
+                Value="@Stats.TotalPracticeTests.ToString()" />
+            <StatCard
+                Label="Completed Attempts"
+                Value="@Stats.CompletedAttempts.ToString()" />
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public DashboardStatsDto Stats { get; set; }
+        = new();
+
+    private static string FormatPercentage(decimal? value)
+    {
+        return value.HasValue
+            ? $"{value.Value:0.##}%"
+            : "—";
+    }
+}

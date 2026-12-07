@@ -103,6 +103,7 @@ builder.Services.AddScoped<
     CurrentUserService>();
 
 builder.Services.AddScoped<UserProfileService>();
+builder.Services.AddScoped<DashboardService>();
 
 // Blazor services ----
 
