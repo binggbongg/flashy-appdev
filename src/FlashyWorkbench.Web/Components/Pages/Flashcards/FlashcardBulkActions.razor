@@ -1,0 +1,423 @@
+@using FlashyWorkbench.Core.DTOs.Decks
+@using FlashyWorkbench.Core.DTOs.Tags
+@using FlashyWorkbench.Core.DTOs.Flashcards
+@using FlashyWorkbench.Core.Enums
+
+<div class="border rounded-lg p-4 mb-4">
+
+    <!-- Selection summary -->
+
+    <div class="flex flex-wrap items-center
+                justify-between gap-3">
+
+        <p class="text-sm font-medium">
+
+            @SelectedItems.Count flashcard(s) selected
+
+        </p>
+
+        <button type="button"
+                disabled="@IsBusy"
+                @onclick="ClearAsync"
+                class="border rounded px-3 py-2 text-sm">
+
+            Clear Selection
+
+        </button>
+
+    </div>
+
+    <!-- Available bulk operations -->
+
+    <div class="flex flex-wrap gap-2 mt-4">
+
+        @if (ShowArchived)
+        {
+            <button type="button"
+                    disabled="@IsBusy"
+                    @onclick="() => OpenAction(
+                        FlashcardBulkAction.Restore)"
+                    class="border rounded px-3 py-2">
+
+                Restore Selected
+
+            </button>
+        }
+        else
+        {
+            <button type="button"
+                    disabled="@IsBusy"
+                    @onclick="() => OpenAction(
+                        FlashcardBulkAction.MoveDeck)"
+                    class="border rounded px-3 py-2">
+
+                Move Deck
+
+            </button>
+
+            <button type="button"
+                    disabled="@(IsBusy || Tags.Count == 0)"
+                    @onclick="() => OpenAction(
+                        FlashcardBulkAction.AddTags)"
+                    class="border rounded px-3 py-2">
+
+                Add Tags
+
+            </button>
+
+            <button type="button"
+                    disabled="@(IsBusy || Tags.Count == 0)"
+                    @onclick="() => OpenAction(
+                        FlashcardBulkAction.RemoveTags)"
+                    class="border rounded px-3 py-2">
+
+                Remove Tags
+
+            </button>
+
+            <button type="button"
+                    disabled="@IsBusy"
+                    @onclick="() => OpenAction(
+                        FlashcardBulkAction.Archive)"
+                    class="border rounded px-3 py-2">
+
+                Archive Selected
+
+            </button>
+        }
+
+    </div>
+
+    <!-- Confirmation panel -->
+
+    @if (selectedAction.HasValue)
+    {
+        <div class="border-t mt-4 pt-4
+                    flex flex-col gap-3">
+
+            <h3 class="font-semibold">
+
+                @GetActionLabel(selectedAction.Value)
+
+            </h3>
+
+            <p class="text-sm">
+
+                This operation applies to
+                @SelectedItems.Count selected flashcard(s).
+
+            </p>
+
+            @if (selectedAction ==
+                FlashcardBulkAction.Archive)
+            {
+                <p class="text-sm">
+
+                    Selected flashcards will be hidden
+                    from the active workbench.
+                    No flashcards will be deleted.
+
+                </p>
+            }
+
+            @if (selectedAction ==
+                FlashcardBulkAction.Restore)
+            {
+                <p class="text-sm">
+
+                    Selected flashcards will return
+                    to the active workbench.
+
+                </p>
+            }
+
+            <!-- Destination deck -->
+
+            @if (selectedAction ==
+                FlashcardBulkAction.MoveDeck)
+            {
+                <label for="bulk-target-deck"
+                       class="text-sm font-medium">
+
+                    Destination Deck
+
+                </label>
+
+                <select id="bulk-target-deck"
+                        @bind="targetDeckId"
+                        disabled="@IsBusy"
+                        class="border rounded px-3 py-2">
+
+                    <option value="">
+                        Select a deck
+                    </option>
+
+                    @foreach (var deck in Decks)
+                    {
+                        <option value="@deck.Id">
+
+                            @deck.Name
+
+                        </option>
+                    }
+
+                </select>
+            }
+
+            <!-- Tag selection -->
+
+            @if (selectedAction is
+                FlashcardBulkAction.AddTags
+                or FlashcardBulkAction.RemoveTags)
+            {
+                <p class="text-sm font-medium">
+
+                    Select Tags
+
+                </p>
+
+                <p class="text-xs">
+
+                    @(selectedAction ==
+                        FlashcardBulkAction.AddTags
+                        ? "Existing tags will be preserved."
+                        : "Only selected tags will be removed.")
+
+                </p>
+
+                <div class="border rounded p-3
+                            max-h-60 overflow-y-auto">
+
+                    <div class="grid grid-cols-1
+                                sm:grid-cols-2 gap-2">
+
+                        @foreach (var tag in Tags)
+                        {
+                            <label @key="tag.Id"
+                                   class="flex items-center
+                                          gap-2">
+
+                                <input type="checkbox"
+                                       checked="@selectedTagIds.Contains(tag.Id)"
+                                       disabled="@IsBusy"
+                                       @onchange="e =>
+                                           ToggleTag(tag.Id, e)" />
+
+                                <span class="text-sm
+                                             break-all">
+
+                                    @tag.Name
+
+                                </span>
+
+                            </label>
+                        }
+
+                    </div>
+
+                </div>
+
+                <p class="text-xs">
+
+                    @selectedTagIds.Count tag(s) selected
+
+                </p>
+            }
+
+            <!-- Confirmation actions -->
+
+            <div class="flex flex-wrap gap-2">
+
+                <button type="button"
+                        disabled="@(IsBusy || !CanConfirm)"
+                        @onclick="ConfirmAsync"
+                        class="border rounded px-4 py-2
+                               disabled:opacity-50">
+
+                    @(IsBusy
+                        ? "Processing..."
+                        : "Confirm Operation")
+
+                </button>
+
+                <button type="button"
+                        disabled="@IsBusy"
+                        @onclick="CancelAction"
+                        class="border rounded px-4 py-2">
+
+                    Cancel
+
+                </button>
+
+            </div>
+
+        </div>
+    }
+
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<FlashcardBulkItemDto>
+        SelectedItems { get; set; }
+        = Array.Empty<FlashcardBulkItemDto>();
+
+    [Parameter]
+    public IReadOnlyList<DeckDto> Decks { get; set; }
+        = Array.Empty<DeckDto>();
+
+    [Parameter]
+    public IReadOnlyList<TagDto> Tags { get; set; }
+        = Array.Empty<TagDto>();
+
+    [Parameter]
+    public bool ShowArchived { get; set; }
+
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    [Parameter]
+    public EventCallback<FlashcardBulkRequestDto>
+        OnExecute { get; set; }
+
+    [Parameter]
+    public EventCallback OnClear { get; set; }
+
+    private FlashcardBulkAction? selectedAction;
+
+    private Guid? targetDeckId;
+
+    private readonly HashSet<Guid> selectedTagIds =
+        new();
+
+    private bool CanConfirm =>
+        SelectedItems.Count is > 0 and <= 100
+        && (selectedAction switch
+        {
+            FlashcardBulkAction.Archive => true,
+
+            FlashcardBulkAction.Restore => true,
+
+            FlashcardBulkAction.MoveDeck =>
+                targetDeckId.HasValue
+                && Decks.Any(x => x.Id == targetDeckId),
+
+            FlashcardBulkAction.AddTags =>
+                selectedTagIds.Count is > 0 and <= 100,
+
+            FlashcardBulkAction.RemoveTags =>
+                selectedTagIds.Count is > 0 and <= 100,
+
+            _ => false
+        });
+
+    private void OpenAction(
+        FlashcardBulkAction action)
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        selectedAction = action;
+
+        targetDeckId = null;
+        selectedTagIds.Clear();
+    }
+
+    private void ToggleTag(
+        Guid tagId,
+        ChangeEventArgs args)
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        if (args.Value is bool selected && selected)
+        {
+            if (selectedTagIds.Count < 100)
+            {
+                selectedTagIds.Add(tagId);
+            }
+        }
+        else
+        {
+            selectedTagIds.Remove(tagId);
+        }
+    }
+
+    private void CancelAction()
+    {
+        selectedAction = null;
+
+        targetDeckId = null;
+        selectedTagIds.Clear();
+    }
+
+    private async Task ClearAsync()
+    {
+        if (!IsBusy)
+        {
+            CancelAction();
+
+            await OnClear.InvokeAsync();
+        }
+    }
+
+    private async Task ConfirmAsync()
+    {
+        if (IsBusy
+            || !CanConfirm
+            || !selectedAction.HasValue)
+        {
+            return;
+        }
+
+        var action = selectedAction.Value;
+
+        var request = new FlashcardBulkRequestDto
+        {
+            Action = action,
+
+            Items = SelectedItems.ToArray(),
+
+            TargetDeckId = action ==
+                FlashcardBulkAction.MoveDeck
+                ? targetDeckId
+                : null,
+
+            TagIds = action is
+                FlashcardBulkAction.AddTags
+                or FlashcardBulkAction.RemoveTags
+                ? selectedTagIds.ToArray()
+                : Array.Empty<Guid>()
+        };
+
+        await OnExecute.InvokeAsync(request);
+    }
+
+    private static string GetActionLabel(
+        FlashcardBulkAction action)
+    {
+        return action switch
+        {
+            FlashcardBulkAction.Archive =>
+                "Archive selected flashcards",
+
+            FlashcardBulkAction.Restore =>
+                "Restore selected flashcards",
+
+            FlashcardBulkAction.MoveDeck =>
+                "Move selected flashcards",
+
+            FlashcardBulkAction.AddTags =>
+                "Add tags to selected flashcards",
+
+            FlashcardBulkAction.RemoveTags =>
+                "Remove tags from selected flashcards",
+
+            _ => "Bulk operation"
+        };
+    }
+}

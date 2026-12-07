@@ -11,6 +11,7 @@
 @inject DeckService DeckService
 @inject ILogger<FlashcardsTab> Logger
 @inject TagService TagService
+@inject FlashcardBulkService FlashcardBulkService
 
 <div>
     <!-- Header -->
@@ -57,17 +58,21 @@
 
     </div>
 
-    <!-- Search and filter controls -->
-    @if (!requiresLogin)
+    <!-- Bulk operation controls -->
+    @if (selectedFlashcards.Count > 0
+        && !requiresLogin
+        && !showForm
+        && pendingArchive is null)
     {
-        <FlashcardFilters
-            @key="filterModel"
-            Model="@filterModel"
-            Decks="@filterDecks"
+        <FlashcardBulkActions
+            @key="selectionRevision"
+            SelectedItems="@SelectedBulkItems"
+            Decks="@decks"
             Tags="@availableTags"
-            IsBusy="@(isBusy || showForm || pendingArchive is not null)"
-            OnApply="ApplyFiltersAsync"
-            OnClear="ClearFiltersAsync" />
+            ShowArchived="@ShowArchived"
+            IsBusy="@isBusy"
+            OnExecute="ExecuteBulkOperationAsync"
+            OnClear="ClearSelection" />
     }
 
     <!-- No active decks -->
@@ -249,21 +254,44 @@
                 <thead class="border-b">
 
                     <tr>
+                        <th class="p-3">
+                            <input type="checkbox"
+                                aria-label="Select all flashcards on this page"
+                                checked="@AllPageSelected"
+                                disabled="@(!CanSelectFlashcards
+                                    || !SelectableFlashcards.Any())"
+                                @onchange="ToggleCurrentPage"
+                                class="w-4 h-4" />
+                        </th>
+
                         <th class="p-3">Question</th>
                         <th class="p-3">Answer</th>
                         <th class="p-3">Deck</th>
                         <th class="p-3">Tags</th>
                         <th class="p-3">Actions</th>
                     </tr>
-
                 </thead>
 
                 <tbody class="divide-y">
-
                     @foreach (var flashcard in flashcards)
                     {
                         <tr @key="flashcard.Id"
                             class="align-top">
+
+                            <!-- Selection checkbox -->
+                            <td class="p-3">
+
+                                <input type="checkbox"
+                                    aria-label="@($"Select flashcard: {flashcard.Question}")"
+                                    checked="@selectedFlashcards.ContainsKey(
+                                        flashcard.Id)"
+                                    disabled="@(!CanSelectFlashcards
+                                        || flashcard.IsDeckArchived)"
+                                    @onchange="e =>
+                                        ToggleFlashcard(flashcard, e)"
+                                    class="w-4 h-4" />
+
+                            </td>
 
                             <td class="p-3 min-w-48">
 
@@ -434,7 +462,8 @@
             TotalCount="@pagedResult.TotalCount"
             FirstItemNumber="@pagedResult.FirstItemNumber"
             LastItemNumber="@pagedResult.LastItemNumber"
-            IsBusy="@(isBusy || showForm || requiresLogin || pendingArchive is not null)"
+            IsBusy="@(isBusy || showForm
+                || requiresLogin || pendingArchive is not null)"
             OnPageChanged="ChangePageAsync" />
     }
 </div>
@@ -505,6 +534,8 @@
     private async Task LoadDataAsync(
         bool reloadOptions = true)
     {
+        ClearSelection();
+
         isLoading = true;
         loadFailed = false;
 
@@ -652,6 +683,8 @@
             return;
         }
 
+        ClearSelection();
+
         editingFlashcardId = null;
         pendingArchive = null;
 
@@ -665,6 +698,8 @@
     private void OpenEditForm(FlashcardDto flashcard)
     {
         if (isBusy || requiresLogin) return;
+
+        ClearSelection();
 
         editingFlashcardId = flashcard.Id;
         pendingArchive = null;
@@ -755,10 +790,9 @@
 
     private void RequestArchive(FlashcardDto flashcard)
     {
-        if (isBusy || requiresLogin || showForm)
-        {
-            return;
-        }
+        if (isBusy || requiresLogin || showForm) return;
+
+        ClearSelection();
 
         pendingArchive = flashcard;
         message = null;
@@ -799,10 +833,9 @@
         FlashcardDto flashcard,
         bool archived)
     {
-        if (isBusy || requiresLogin)
-        {
-            return;
-        }
+        if (isBusy || requiresLogin) return;
+
+        ClearSelection();
 
         isBusy = true;
         message = null;
@@ -876,62 +909,41 @@
         switch (ex)
         {
             case UnauthorizedAccessException:
-
                 requiresLogin = true;
-
-                message =
-                    "Your session has expired. Please sign in again.";
-
+                message = "Your session has expired. Please sign in again.";
                 break;
-
             case DbUpdateConcurrencyException:
-
                 hasConflict = showForm;
+                message = showForm
+                    ? "This flashcard was modified elsewhere. " +
+                    "Reload the latest version before editing again."
 
-                message =
-                    "This flashcard was modified elsewhere. " +
-                    "Reload the latest version before editing again.";
-
+                    : "One or more flashcards were modified elsewhere. " +
+                    "Reload the latest data and select them again.";
                 break;
-
             case ArgumentException:
-
                 message = ex.Message;
-
                 break;
-
             case KeyNotFoundException:
-
-                message =
-                    "The requested flashcard is no longer available.";
-
+                message = "The requested flashcard is no longer available.";
                 break;
-
             case PostgresException pg
                 when pg.SqlState ==
                     PostgresErrorCodes.SerializationFailure:
-
             case DbUpdateException updateException
                 when updateException.InnerException
                     is PostgresException innerPg
                     && innerPg.SqlState ==
                     PostgresErrorCodes.SerializationFailure:
-
                 hasConflict = showForm;
-
                 message = "A concurrent change was detected. " + "Reload the latest data before trying again.";
-                
                 break;
-
             default:
-
                 Logger.LogError(
                     "Flashcard operation failed. Error type: {ErrorType}",
                     ex.GetType().Name);
-
                 message =
                     "Unable to complete the flashcard operation.";
-
                 break;
         }
     }
@@ -1056,6 +1068,207 @@
 
             await LoadDataAsync(
                 reloadOptions: false);
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+        private readonly Dictionary<Guid, long>
+        selectedFlashcards = new();
+
+    private int selectionRevision;
+
+    private bool CanSelectFlashcards =>
+        !isBusy
+        && !isLoading
+        && !showForm
+        && !requiresLogin
+        && !loadFailed
+        && pendingArchive is null;
+
+    private IEnumerable<FlashcardDto>
+        SelectableFlashcards =>
+            flashcards.Where(x =>
+                !x.IsDeckArchived
+                && x.IsArchived == ShowArchived);
+
+    private bool AllPageSelected =>
+        SelectableFlashcards.Any()
+        && SelectableFlashcards.All(x =>
+            selectedFlashcards.ContainsKey(x.Id));
+
+    private IReadOnlyList<FlashcardBulkItemDto>
+        SelectedBulkItems =>
+            selectedFlashcards
+                .Select(x =>
+                    new FlashcardBulkItemDto
+                    {
+                        FlashcardId = x.Key,
+
+                        ExpectedContentVersion = x.Value
+                    })
+                .ToList();
+
+    // ============================
+    // Select individual flashcard
+    // ============================
+
+    private void ToggleFlashcard(
+        FlashcardDto flashcard,
+        ChangeEventArgs args)
+    {
+        if (!CanSelectFlashcards
+            || flashcard.IsDeckArchived
+            || flashcard.IsArchived != ShowArchived)
+        {
+            return;
+        }
+
+        if (args.Value is bool selected && selected)
+        {
+            selectedFlashcards[flashcard.Id] =
+                flashcard.ContentVersion;
+        }
+        else
+        {
+            selectedFlashcards.Remove(flashcard.Id);
+        }
+
+        selectionRevision++;
+    }
+
+    // ============================
+    // Select current page
+    // ============================
+
+    private void ToggleCurrentPage(
+        ChangeEventArgs args)
+    {
+        if (!CanSelectFlashcards)
+        {
+            return;
+        }
+
+        selectedFlashcards.Clear();
+
+        if (args.Value is bool selected && selected)
+        {
+            foreach (var card in SelectableFlashcards)
+            {
+                selectedFlashcards[card.Id] =
+                    card.ContentVersion;
+            }
+        }
+
+        selectionRevision++;
+    }
+
+    // ============================
+    // Clear selection
+    // ============================
+
+    private void ClearSelection()
+    {
+        selectedFlashcards.Clear();
+
+        selectionRevision++;
+    }
+
+    // ============================
+    // Execute bulk flashcard operation
+    // ============================
+
+    private async Task ExecuteBulkOperationAsync(
+        FlashcardBulkRequestDto request)
+    {
+        if (isBusy
+            || requiresLogin
+            || loadFailed
+            || showForm
+            || pendingArchive is not null
+            || selectedFlashcards.Count == 0)
+        {
+            return;
+        }
+
+        // Ensure the request still matches
+        // the current selection.
+
+        if (request.Items.Count != selectedFlashcards.Count
+            || request.Items
+                .Select(x => x.FlashcardId)
+                .Distinct()
+                .Count() != selectedFlashcards.Count
+            || request.Items.Any(x =>
+                !selectedFlashcards.TryGetValue(
+                    x.FlashcardId,
+                    out var version)
+                || version != x.ExpectedContentVersion))
+        {
+            message =
+                "The selection has changed. " +
+                "Select the flashcards again.";
+
+            ClearSelection();
+
+            return;
+        }
+
+        // Validate the action against the current view.
+
+        if (ShowArchived
+            && request.Action !=
+                FlashcardBulkAction.Restore)
+        {
+            message =
+                "Only restoration is available " +
+                "in the archived view.";
+
+            return;
+        }
+
+        if (!ShowArchived
+            && request.Action ==
+                FlashcardBulkAction.Restore)
+        {
+            message =
+                "Select archived flashcards " +
+                "before restoring them.";
+
+            return;
+        }
+
+        isBusy = true;
+        message = null;
+
+        try
+        {
+            var result = await FlashcardBulkService
+                .ExecuteAsync(request);
+
+            ClearSelection();
+
+            message =
+                $"Bulk operation completed. " +
+                $"{result.ModifiedCount} modified, " +
+                $"{result.UnchangedCount} unchanged " +
+                $"out of {result.RequestedCount} " +
+                $"selected flashcard(s).";
+
+            await LoadDataAsync();
+        }
+        catch (Exception ex)
+        {
+            ClearSelection();
+
+            HandleOperationError(ex);
+
+            if (!requiresLogin)
+            {
+                await LoadDataAsync();
+            }
         }
         finally
         {
