@@ -1,0 +1,69 @@
+@page "/study-analytics"
+@rendermode InteractiveServer
+
+<PageTitle>Study Analytics - FlashyWorkbench</PageTitle>
+
+<PageHeader
+    Title="Study Analytics"
+    Description="Monitor your Anki review performance." />
+
+<TabBar Tabs="AnalyticsTabs"
+        @bind-ActiveTab="activeTab" />
+
+<div>
+
+    @switch (activeTab)
+    {
+        case "Overview":
+
+            <div class="grid grid-cols-1
+                        sm:grid-cols-2 xl:grid-cols-4
+                        gap-4 mb-6">
+
+                <StatCard Label="Total Reviews" Value="—" />
+                <StatCard Label="Recall Rate" Value="—" />
+                <StatCard Label="Total Lapses" Value="—" />
+                <StatCard Label="Due Cards" Value="—" />
+
+            </div>
+
+            break;
+
+        case "Review History":
+
+            <EmptyState
+                Title="Review History"
+                Description="Imported Anki reviews will appear here." />
+
+            break;
+
+        case "Weak Topics":
+
+            <EmptyState
+                Title="Weak Topics"
+                Description="Topic performance analysis will appear here." />
+
+            break;
+
+        case "Card Status":
+
+            <EmptyState
+                Title="Card Status"
+                Description="Imported Anki card status will appear here." />
+
+            break;
+    }
+
+</div>
+
+@code {
+    private readonly string[] AnalyticsTabs =
+    {
+        "Overview",
+        "Review History",
+        "Weak Topics",
+        "Card Status"
+    };
+
+    private string activeTab = "Overview";
+}

@@ -1,0 +1,86 @@
+@page "/integrations"
+@rendermode InteractiveServer
+
+<PageTitle>Integrations - FlashyWorkbench</PageTitle>
+
+<PageHeader
+    Title="Integrations"
+    Description="Manage Google Sheets and Anki synchronization." />
+
+<TabBar Tabs="IntegrationTabs"
+        @bind-ActiveTab="activeTab" />
+
+<div>
+
+    @switch (activeTab)
+    {
+        case "Google Sheets":
+
+            <div class="border rounded-lg p-4">
+
+                <h2 class="text-lg font-medium">
+                    Google Sheets
+                </h2>
+
+                <p class="text-sm mt-2">
+                    Synchronize flashcard content with Google Sheets.
+                </p>
+
+                <p class="text-sm mt-4">
+                    Integration not yet configured.
+                </p>
+
+            </div>
+
+            break;
+
+        case "Anki":
+
+            <div class="border rounded-lg p-4">
+
+                <h2 class="text-lg font-medium">
+                    Anki Desktop
+                </h2>
+
+                <p class="text-sm mt-2">
+                    Synchronize notes and import review information.
+                </p>
+
+                <p class="text-sm mt-4">
+                    Integration not yet configured.
+                </p>
+
+            </div>
+
+            break;
+
+        case "Sync History":
+
+            <EmptyState
+                Title="Synchronization History"
+                Description="Synchronization logs will appear here." />
+
+            break;
+
+        case "Conflicts":
+
+            <EmptyState
+                Title="Synchronization Conflicts"
+                Description="Conflicting flashcard edits will appear here." />
+
+            break;
+    }
+
+</div>
+
+@code {
+    private readonly string[] IntegrationTabs =
+    {
+        "Google Sheets",
+        "Anki",
+        "Sync History",
+        "Conflicts"
+    };
+
+    private string activeTab = "Google Sheets";
+}

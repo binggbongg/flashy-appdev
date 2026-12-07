@@ -1,23 +1,36 @@
 ﻿@inherits LayoutComponentBase
 
-<div class="page">
-    <div class="sidebar">
+<div class="min-h-screen flex flex-col md:flex-row">
+
+    <!-- Sidebar -->
+    <aside class="w-full md:w-64 md:min-h-screen
+                  md:sticky md:top-0 md:h-screen
+                  shrink-0 border-b md:border-b-0
+                  md:border-r overflow-y-auto">
+
         <NavMenu />
+
+    </aside>
+
+    <!-- Main application area -->
+    <div class="flex-1 min-w-0">
+
+        <main class="p-4 md:p-6 lg:p-8">
+
+            @Body
+
+        </main>
+
     </div>
 
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
-        </div>
-
-        <article class="content px-4">
-            @Body
-        </article>
-    </main>
 </div>
 
+<!-- Blazor error notification -->
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.
     <a href="." class="reload">Reload</a>
     <span class="dismiss">🗙</span>
 </div>
+
+<!-- Blazor server reconnection component -->
+<ReconnectModal />

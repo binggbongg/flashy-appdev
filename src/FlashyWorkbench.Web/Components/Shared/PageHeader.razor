@@ -1,0 +1,22 @@
+<header class="mb-6">
+
+    <h1 class="text-2xl font-semibold">
+        @Title
+    </h1>
+
+    @if (!string.IsNullOrWhiteSpace(Description))
+    {
+        <p class="mt-1 text-sm">
+            @Description
+        </p>
+    }
+
+</header>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Description { get; set; }
+}

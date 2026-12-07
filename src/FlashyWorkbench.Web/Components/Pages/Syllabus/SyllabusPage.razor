@@ -1,0 +1,53 @@
+@page "/syllabus"
+@rendermode InteractiveServer
+
+<PageTitle>Syllabus - FlashyWorkbench</PageTitle>
+
+<PageHeader
+    Title="Syllabus"
+    Description="Manage your study topics and learning coverage." />
+
+<TabBar Tabs="SyllabusTabs"
+        @bind-ActiveTab="activeTab" />
+
+<div>
+
+    @switch (activeTab)
+    {
+        case "Syllabuses":
+
+            <EmptyState
+                Title="Syllabus Management"
+                Description="Your syllabuses will appear here." />
+
+            break;
+
+        case "Topics":
+
+            <EmptyState
+                Title="Topic Management"
+                Description="Manage topics and subtopics." />
+
+            break;
+
+        case "Coverage":
+
+            <EmptyState
+                Title="Topic Coverage"
+                Description="View flashcard coverage for each topic." />
+
+            break;
+    }
+
+</div>
+
+@code {
+    private readonly string[] SyllabusTabs =
+    {
+        "Syllabuses",
+        "Topics",
+        "Coverage"
+    };
+
+    private string activeTab = "Syllabuses";
+}

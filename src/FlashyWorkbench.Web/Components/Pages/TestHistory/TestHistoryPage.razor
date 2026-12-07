@@ -1,0 +1,53 @@
+@page "/test-history"
+@rendermode InteractiveServer
+
+<PageTitle>Test History - FlashyWorkbench</PageTitle>
+
+<PageHeader
+    Title="Test History"
+    Description="Review your previous tests and results." />
+
+<TabBar Tabs="HistoryTabs"
+        @bind-ActiveTab="activeTab" />
+
+<div>
+
+    @switch (activeTab)
+    {
+        case "Attempts":
+
+            <EmptyState
+                Title="Test Attempt History"
+                Description="Completed attempts will appear here." />
+
+            break;
+
+        case "Results":
+
+            <EmptyState
+                Title="Test Results"
+                Description="Review scores and performance." />
+
+            break;
+
+        case "Archived":
+
+            <EmptyState
+                Title="Archived Tests"
+                Description="Previously archived tests will appear here." />
+
+            break;
+    }
+
+</div>
+
+@code {
+    private readonly string[] HistoryTabs =
+    {
+        "Attempts",
+        "Results",
+        "Archived"
+    };
+
+    private string activeTab = "Attempts";
+}

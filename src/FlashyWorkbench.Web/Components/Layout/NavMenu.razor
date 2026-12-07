@@ -1,30 +1,88 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="">FlashyWorkbench.Web</a>
+﻿@using Microsoft.AspNetCore.Components.Routing
+
+<div class="flex flex-col min-h-full">
+
+    <!-- Application name -->
+    <div class="p-5 border-b">
+
+        <a href="/" class="text-xl font-semibold">
+            FlashyWorkbench
+        </a>
+
+        <p class="text-sm mt-1">
+            Study Workbench
+        </p>
+
     </div>
-</div>
 
-<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+    <!-- Navigation -->
+    <nav class="flex flex-col gap-1 p-3"
+         aria-label="Main navigation">
 
-<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <nav class="nav flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
-            </NavLink>
-        </div>
+        <NavLink href="/"
+                 Match="NavLinkMatch.All"
+                 class="block rounded px-3 py-2 hover:bg-gray-100"
+                 ActiveClass="bg-gray-200 font-semibold">
+            Dashboard
+        </NavLink>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="counter">
-                <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Counter
-            </NavLink>
-        </div>
+        <NavLink href="/flashcards"
+                 class="block rounded px-3 py-2 hover:bg-gray-100"
+                 ActiveClass="bg-gray-200 font-semibold">
+            Flashcards
+        </NavLink>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="weather">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Weather
-            </NavLink>
-        </div>
+        <NavLink href="/study-analytics"
+                 class="block rounded px-3 py-2 hover:bg-gray-100"
+                 ActiveClass="bg-gray-200 font-semibold">
+            Study Analytics
+        </NavLink>
+
+        <NavLink href="/syllabus"
+                 class="block rounded px-3 py-2 hover:bg-gray-100"
+                 ActiveClass="bg-gray-200 font-semibold">
+            Syllabus
+        </NavLink>
+
+        <NavLink href="/practice-tests"
+                 class="block rounded px-3 py-2 hover:bg-gray-100"
+                 ActiveClass="bg-gray-200 font-semibold">
+            Practice Tests
+        </NavLink>
+
+        <NavLink href="/test-history"
+                 class="block rounded px-3 py-2 hover:bg-gray-100"
+                 ActiveClass="bg-gray-200 font-semibold">
+            Test History
+        </NavLink>
+
+        <div class="border-t my-3"></div>
+
+        <NavLink href="/integrations"
+                 class="block rounded px-3 py-2 hover:bg-gray-100"
+                 ActiveClass="bg-gray-200 font-semibold">
+            Integrations
+        </NavLink>
+
+        <NavLink href="/settings"
+                 class="block rounded px-3 py-2 hover:bg-gray-100"
+                 ActiveClass="bg-gray-200 font-semibold">
+            Settings
+        </NavLink>
+
     </nav>
-</div>
 
+    <!-- Account placeholder -->
+    <div class="mt-auto border-t p-4">
+
+        <p class="font-medium">
+            My Account
+        </p>
+
+        <p class="text-sm">
+            Authentication pending
+        </p>
+
+    </div>
+
+</div>

@@ -1,0 +1,23 @@
+<div class="border border-dashed rounded-lg
+            p-8 text-center">
+
+    <h2 class="text-lg font-medium">
+        @Title
+    </h2>
+
+    @if (!string.IsNullOrWhiteSpace(Description))
+    {
+        <p class="mt-2 text-sm">
+            @Description
+        </p>
+    }
+
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Description { get; set; }
+}

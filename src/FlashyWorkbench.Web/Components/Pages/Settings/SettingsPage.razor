@@ -1,0 +1,53 @@
+@page "/settings"
+@rendermode InteractiveServer
+
+<PageTitle>Settings - FlashyWorkbench</PageTitle>
+
+<PageHeader
+    Title="Settings"
+    Description="Manage your account and application preferences." />
+
+<TabBar Tabs="SettingsTabs"
+        @bind-ActiveTab="activeTab" />
+
+<div>
+
+    @switch (activeTab)
+    {
+        case "Profile":
+
+            <EmptyState
+                Title="User Profile"
+                Description="Account information will appear here." />
+
+            break;
+
+        case "Preferences":
+
+            <EmptyState
+                Title="Application Preferences"
+                Description="Manage your study preferences." />
+
+            break;
+
+        case "Security":
+
+            <EmptyState
+                Title="Account Security"
+                Description="Authentication settings will appear here." />
+
+            break;
+    }
+
+</div>
+
+@code {
+    private readonly string[] SettingsTabs =
+    {
+        "Profile",
+        "Preferences",
+        "Security"
+    };
+
+    private string activeTab = "Profile";
+}

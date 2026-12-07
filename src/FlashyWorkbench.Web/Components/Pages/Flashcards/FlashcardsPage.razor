@@ -1,0 +1,70 @@
+@page "/flashcards"
+@rendermode InteractiveServer
+
+<PageTitle>Flashcards - FlashyWorkbench</PageTitle>
+
+<PageHeader
+    Title="Flashcards"
+    Description="Manage your flashcards, decks and tags." />
+
+<TabBar Tabs="FlashcardTabs"
+        @bind-ActiveTab="activeTab" />
+
+<div>
+
+    @switch (activeTab)
+    {
+        case "All Flashcards":
+
+            <div>
+                <EmptyState
+                    Title="Flashcard Workbench"
+                    Description="Flashcard management will appear here." />
+            </div>
+
+            break;
+
+        case "Decks":
+
+            <div>
+                <EmptyState
+                    Title="Deck Management"
+                    Description="Manage your flashcard collections." />
+            </div>
+
+            break;
+
+        case "Tags":
+
+            <div>
+                <EmptyState
+                    Title="Tag Management"
+                    Description="Organize flashcards using tags." />
+            </div>
+
+            break;
+
+        case "Archived":
+
+            <div>
+                <EmptyState
+                    Title="Archived Flashcards"
+                    Description="Archived flashcards will appear here." />
+            </div>
+
+            break;
+    }
+
+</div>
+
+@code {
+    private readonly string[] FlashcardTabs =
+    {
+        "All Flashcards",
+        "Decks",
+        "Tags",
+        "Archived"
+    };
+
+    private string activeTab = "All Flashcards";
+}

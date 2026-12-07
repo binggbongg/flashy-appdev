@@ -1,0 +1,53 @@
+@page "/practice-tests"
+@rendermode InteractiveServer
+
+<PageTitle>Practice Tests - FlashyWorkbench</PageTitle>
+
+<PageHeader
+    Title="Practice Tests"
+    Description="Generate tests based on your study materials." />
+
+<TabBar Tabs="PracticeTestTabs"
+        @bind-ActiveTab="activeTab" />
+
+<div>
+
+    @switch (activeTab)
+    {
+        case "Generate Test":
+
+            <EmptyState
+                Title="Practice Test Generator"
+                Description="Configure and generate your practice test." />
+
+            break;
+
+        case "Saved Tests":
+
+            <EmptyState
+                Title="Saved Practice Tests"
+                Description="Previously generated tests will appear here." />
+
+            break;
+
+        case "In Progress":
+
+            <EmptyState
+                Title="Active Test Attempts"
+                Description="Resume unfinished practice tests." />
+
+            break;
+    }
+
+</div>
+
+@code {
+    private readonly string[] PracticeTestTabs =
+    {
+        "Generate Test",
+        "Saved Tests",
+        "In Progress"
+    };
+
+    private string activeTab = "Generate Test";
+}

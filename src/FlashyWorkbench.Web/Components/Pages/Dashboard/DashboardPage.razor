@@ -1,0 +1,82 @@
+﻿@page "/"
+@rendermode InteractiveServer
+
+<PageTitle>Dashboard - FlashyWorkbench</PageTitle>
+
+<PageHeader
+    Title="Dashboard"
+    Description="Overview of your study progress." />
+
+<!-- Statistics -->
+<div class="grid grid-cols-1 sm:grid-cols-2
+            xl:grid-cols-4 gap-4 mb-6">
+
+    <StatCard Label="Total Flashcards" Value="—" />
+
+    <StatCard Label="Total Decks" Value="—" />
+
+    <StatCard Label="Due Anki Cards" Value="—" />
+
+    <StatCard Label="Practice Tests" Value="—" />
+
+</div>
+
+<!-- Dashboard tabs -->
+<TabBar Tabs="DashboardTabs"
+        @bind-ActiveTab="activeTab" />
+
+<!-- Tab content -->
+<div class="min-w-0">
+
+    @switch (activeTab)
+    {
+        case "Overview":
+
+            <div class="grid grid-cols-1
+                        lg:grid-cols-2 gap-4">
+
+                <EmptyState
+                    Title="Study Performance"
+                    Description="Study statistics will appear here." />
+
+                <EmptyState
+                    Title="Syllabus Coverage"
+                    Description="Topic coverage will appear here." />
+
+            </div>
+
+            break;
+
+        case "Activity":
+
+            <div>
+                <EmptyState
+                    Title="Recent Activity"
+                    Description="Your study activity will appear here." />
+            </div>
+
+            break;
+
+        case "Sync Status":
+
+            <div>
+                <EmptyState
+                    Title="Synchronization Status"
+                    Description="Integration activity will appear here." />
+            </div>
+
+            break;
+    }
+
+</div>
+
+@code {
+    private readonly string[] DashboardTabs =
+    {
+        "Overview",
+        "Activity",
+        "Sync Status"
+    };
+
+    private string activeTab = "Overview";
+}
