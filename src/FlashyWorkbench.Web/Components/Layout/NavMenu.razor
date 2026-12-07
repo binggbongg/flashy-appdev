@@ -72,17 +72,28 @@
 
     </nav>
 
-    <!-- Account placeholder -->
+    <!-- Accounts configuration -->
     <div class="mt-auto border-t p-4">
-
-        <p class="font-medium">
-            My Account
-        </p>
-
-        <p class="text-sm">
-            Authentication pending
-        </p>
-
+        <AuthorizeView>
+            <Authorized Context="auth">
+                <p class="font-medium">
+                    My Account
+                </p>
+                <p class="text-sm break-all mt-1">
+                    @auth.User.Identity?.Name
+                </p>
+                <form method="post" action="/auth/logout" class="mt-3">
+                    <AntiforgeryToken />
+                    <button type="submit" class="w-full border rounded px-3 py-2 text-sm hover:bg-gray-100">
+                        Sign out
+                    </button>
+                </form>
+            </Authorized>
+            <NotAuthorized>
+                <a href="/login" data-enhance-nav="false" class="block border rounded px-3 py-2 text-sm text-center">
+                    Sign in
+                </a>
+            </NotAuthorized>
+        </AuthorizeView>
     </div>
-
 </div>

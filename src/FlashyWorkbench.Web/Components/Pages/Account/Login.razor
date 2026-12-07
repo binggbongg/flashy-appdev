@@ -1,0 +1,104 @@
+@page "/login"
+@layout AccountLayout
+@using FlashyWorkbench.Web.Components.Layout
+@using Microsoft.AspNetCore.Authorization
+@attribute [AllowAnonymous]
+
+<PageTitle>Login - FlashyWorkbench</PageTitle>
+
+<h2 class="text-xl font-semibold mb-4">
+    Sign in
+</h2>
+
+@if (Registered == "true")
+{
+    <div class="border rounded p-3 mb-4 text-sm">
+        Registration successful. You may now sign in.
+    </div>
+}
+else if (Registered == "confirm")
+{
+    <div class="border rounded p-3 mb-4 text-sm">
+        Check your email for confirmation instructions before signing in.
+    </div>
+}
+
+@if (!string.IsNullOrWhiteSpace(Error))
+{
+    <div class="border rounded p-3 mb-4 text-sm"
+         role="alert">
+
+        @if (Error == "invalid")
+        {
+            <span>Please enter valid credentials.</span>
+        }
+        else
+        {
+            <span>
+                Unable to sign in. Check your credentials and email confirmation status.
+            </span>
+        }
+
+    </div>
+}
+
+<form method="post"
+      action="/auth/login"
+      class="flex flex-col gap-4">
+
+    <AntiforgeryToken />
+
+    <div class="flex flex-col gap-1">
+
+        <label for="email" class="text-sm">
+            Email address
+        </label>
+
+        <input id="email"
+               name="email"
+               type="email"
+               autocomplete="email"
+               maxlength="254"
+               required
+               class="border rounded px-3 py-2" />
+
+    </div>
+
+    <div class="flex flex-col gap-1">
+
+        <label for="password" class="text-sm">
+            Password
+        </label>
+
+        <input id="password"
+               name="password"
+               type="password"
+               autocomplete="current-password"
+               required
+               class="border rounded px-3 py-2" />
+
+    </div>
+
+    <button type="submit"
+            class="border rounded px-4 py-2
+                   font-medium hover:bg-gray-100">
+        Sign in
+    </button>
+
+</form>
+
+<div class="text-center text-sm mt-5">
+    Don't have an account?
+    <a href="/register" class="underline">
+        Register
+    </a>
+
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "error")]
+    public string? Error { get; set; }
+
+    [SupplyParameterFromQuery(Name = "registered")]
+    public string? Registered { get; set; }
+}

@@ -1,12 +1,17 @@
 using FlashyWorkbench.Web.Components;
+using FlashyWorkbench.Web.Authentication;
 using FlashyWorkbench.Infrastructure.Persistence;
+using FlashyWorkbench.Infrastructure.Integrations.Supabase;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// PostgreSQL database configuration
-var connectionString = builder.Configuration
-    .GetConnectionString("DefaultConnection");
+// Database configuration ----
+
+var connectionString =
+    builder.Configuration.GetConnectionString(
+        "DefaultConnection");
 
 if (string.IsNullOrWhiteSpace(connectionString))
 {
@@ -14,34 +19,115 @@ if (string.IsNullOrWhiteSpace(connectionString))
         "Database connection string is not configured.");
 }
 
-builder.Services.AddDbContextFactory<AppDbContext>(options =>
-{
-    options.UseNpgsql(connectionString, npgsql =>
+builder.Services.AddDbContextFactory<AppDbContext>(
+    options =>
     {
-        npgsql.MigrationsHistoryTable(
-            "__EFMigrationsHistory", "flashy");
+        options.UseNpgsql(
+            connectionString,
+            npgsql =>
+            {
+                npgsql.MigrationsHistoryTable(
+                    "__EFMigrationsHistory",
+                    "flashy");
+            });
     });
-});
 
-// Add services to the container.
-builder.Services.AddRazorComponents()
+// Supabase Auth configuration ----
+
+var supabaseUrl =
+    builder.Configuration["Supabase:Url"];
+
+var supabaseKey =
+    builder.Configuration["Supabase:PublishableKey"];
+
+if (!Uri.TryCreate(
+        supabaseUrl,
+        UriKind.Absolute,
+        out var supabaseUri)
+    || supabaseUri.Scheme != Uri.UriSchemeHttps
+    || string.IsNullOrWhiteSpace(supabaseKey))
+{
+    throw new InvalidOperationException(
+        "Supabase Auth configuration is missing or invalid.");
+}
+
+builder.Services.AddHttpClient<SupabaseAuthService>(
+    client =>
+    {
+        client.BaseAddress = new Uri(
+            supabaseUri.AbsoluteUri.TrimEnd('/') + "/");
+
+        client.DefaultRequestHeaders.Add(
+            "apikey", supabaseKey);
+
+        client.Timeout = TimeSpan.FromSeconds(30);
+    });
+
+// Authentication ----
+
+builder.Services
+    .AddAuthentication(
+        CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/login";
+        options.AccessDeniedPath = "/login";
+
+        options.Cookie.Name =
+            "__Host-FlashyWorkbench.Auth";
+
+        options.Cookie.Path = "/";
+        options.Cookie.HttpOnly = true;
+
+        options.Cookie.SecurePolicy =
+            CookieSecurePolicy.Always;
+
+        options.Cookie.SameSite =
+            SameSiteMode.Lax;
+
+        options.ExpireTimeSpan =
+            TimeSpan.FromHours(1);
+
+        options.SlidingExpiration = false;
+    });
+
+builder.Services.AddAuthorization();
+builder.Services.AddCascadingAuthenticationState();
+
+// Blazor services ----
+
+builder.Services
+    .AddRazorComponents()
     .AddInteractiveServerComponents();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// Middleware ----
+
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
+    app.UseExceptionHandler(
+        "/Error",
+        createScopeForErrors: true);
+
     app.UseHsts();
 }
-app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
+
+app.UseStatusCodePagesWithReExecute(
+    "/not-found",
+    createScopeForStatusCodePages: true);
+
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseAntiforgery();
 
 app.MapStaticAssets();
+
+// Authentication HTTP endpoints
+app.MapAuthEndpoints();
+
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
