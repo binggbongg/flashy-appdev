@@ -3,6 +3,8 @@ using FlashyWorkbench.Core.Entities.Flashcards;
 using FlashyWorkbench.Core.Interfaces;
 using FlashyWorkbench.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using System.Data;
+using FlashyWorkbench.Core.DTOs.Tags;
 
 namespace FlashyWorkbench.Infrastructure.Services;
 
@@ -68,7 +70,18 @@ public sealed class FlashcardService
                 IsArchived = x.IsArchived,
 
                 CreatedAt = x.CreatedAt,
-                UpdatedAt = x.UpdatedAt
+                UpdatedAt = x.UpdatedAt,
+
+                Tags = x.FlashcardTags
+                    .Where(ft => ft.UserId == userId)
+                    .OrderBy(ft => ft.Tag.Name)
+                    .Select(ft => new TagDto
+                    {
+                        Id = ft.Tag.Id,
+                        Name = ft.Tag.Name,
+                        CreatedAt = ft.Tag.CreatedAt
+                    })
+                    .ToList()
             })
             .ToListAsync(cancellationToken);
     }
@@ -90,10 +103,21 @@ public sealed class FlashcardService
             await _dbContextFactory.CreateDbContextAsync(
                 cancellationToken);
 
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable,
+                cancellationToken);
+
         await EnsureActiveDeckAsync(
             db,
             userId,
             content.DeckId,
+            cancellationToken);
+
+        var tagIds = await ValidateTagIdsAsync(
+            db,
+            userId,
+            form.TagIds,
             cancellationToken);
 
         var now = DateTime.UtcNow;
@@ -117,7 +141,20 @@ public sealed class FlashcardService
 
         db.Flashcards.Add(flashcard);
 
+        foreach (var tagId in tagIds)
+        {
+            db.FlashcardTags.Add(new FlashcardTag
+            {
+                FlashcardId = flashcard.Id,
+                TagId = tagId,
+                UserId = userId,
+                CreatedAt = now
+            });
+        }
+
         await db.SaveChangesAsync(cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
 
         return flashcard.Id;
     }
@@ -140,12 +177,17 @@ public sealed class FlashcardService
             await _dbContextFactory.CreateDbContextAsync(
                 cancellationToken);
 
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable,
+                cancellationToken);
+
         var flashcard = await db.Flashcards
             .SingleOrDefaultAsync(
                 x => x.Id == flashcardId
-                     && x.UserId == userId
-                     && !x.IsArchived
-                     && !x.Deck.IsArchived,
+                    && x.UserId == userId
+                    && !x.IsArchived
+                    && !x.Deck.IsArchived,
                 cancellationToken);
 
         if (flashcard is null)
@@ -164,15 +206,32 @@ public sealed class FlashcardService
             content.DeckId,
             cancellationToken);
 
-        // Do not create a new version if nothing changed.
+        var selectedTagIds = await ValidateTagIdsAsync(
+            db,
+            userId,
+            form.TagIds,
+            cancellationToken);
 
-        var hasChanges =
+        var existingMappings = await db.FlashcardTags
+            .Where(x =>
+                x.UserId == userId
+                && x.FlashcardId == flashcardId)
+            .ToListAsync(cancellationToken);
+
+        var existingTagIds = existingMappings
+            .Select(x => x.TagId)
+            .ToHashSet();
+
+        var hasTagChanges =
+            !existingTagIds.SetEquals(selectedTagIds);
+
+        var hasContentChanges =
             flashcard.DeckId != content.DeckId
             || flashcard.Question != content.Question
             || flashcard.Answer != content.Answer
             || flashcard.Explanation != content.Explanation;
 
-        if (!hasChanges)
+        if (!hasContentChanges && !hasTagChanges)
         {
             return;
         }
@@ -182,10 +241,39 @@ public sealed class FlashcardService
         flashcard.Answer = content.Answer;
         flashcard.Explanation = content.Explanation;
 
+        var now = DateTime.UtcNow;
+
+        if (hasTagChanges)
+        {
+            var mappingsToRemove = existingMappings
+                .Where(x =>
+                    !selectedTagIds.Contains(x.TagId))
+                .ToList();
+
+            db.FlashcardTags.RemoveRange(
+                mappingsToRemove);
+
+            var tagsToAdd = selectedTagIds
+                .Except(existingTagIds);
+
+            foreach (var tagId in tagsToAdd)
+            {
+                db.FlashcardTags.Add(new FlashcardTag
+                {
+                    FlashcardId = flashcardId,
+                    TagId = tagId,
+                    UserId = userId,
+                    CreatedAt = now
+                });
+            }
+        }
+
         flashcard.ContentVersion++;
-        flashcard.UpdatedAt = DateTime.UtcNow;
+        flashcard.UpdatedAt = now;
 
         await db.SaveChangesAsync(cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
     }
 
     // ============================
@@ -367,5 +455,52 @@ public sealed class FlashcardService
             throw new DbUpdateConcurrencyException(
                 "The flashcard has changed since it was loaded.");
         }
+    }
+
+    // ============================
+    // Validate tags
+    // ============================
+
+    private static async Task<HashSet<Guid>>
+        ValidateTagIdsAsync(
+            AppDbContext db,
+            Guid userId,
+            IEnumerable<Guid>? tagIds,
+            CancellationToken cancellationToken)
+    {
+        var selectedIds = tagIds?
+            .ToHashSet()
+            ?? new HashSet<Guid>();
+
+        if (selectedIds.Contains(Guid.Empty))
+        {
+            throw new ArgumentException(
+                "An invalid tag was selected.");
+        }
+
+        if (selectedIds.Count > 100)
+        {
+            throw new ArgumentException(
+                "A flashcard cannot have more than 100 tags.");
+        }
+
+        if (selectedIds.Count == 0)
+        {
+            return selectedIds;
+        }
+
+        var validCount = await db.Tags
+            .CountAsync(
+                x => x.UserId == userId
+                    && selectedIds.Contains(x.Id),
+                cancellationToken);
+
+        if (validCount != selectedIds.Count)
+        {
+            throw new ArgumentException(
+                "One or more selected tags are unavailable.");
+        }
+
+        return selectedIds;
     }
 }

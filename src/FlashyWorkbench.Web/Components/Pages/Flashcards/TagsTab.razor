@@ -1,0 +1,546 @@
+@using FlashyWorkbench.Core.DTOs.Tags
+@using FlashyWorkbench.Infrastructure.Services
+@using Microsoft.EntityFrameworkCore
+@using Npgsql
+
+@inject TagService TagService
+@inject ILogger<TagsTab> Logger
+
+<div>
+
+    <!-- Header -->
+
+    <div class="flex flex-wrap items-center
+                justify-between gap-3 mb-4">
+
+        <h2 class="text-lg font-semibold">
+            Tag Management
+        </h2>
+
+        <div class="flex gap-2">
+
+            <button type="button"
+                    disabled="@(isBusy || showForm
+                        || requiresLogin || loadFailed)"
+                    @onclick="OpenCreateForm"
+                    class="border rounded px-4 py-2
+                           hover:bg-gray-100
+                           disabled:opacity-50">
+
+                + Create Tag
+
+            </button>
+
+            <button type="button"
+                    disabled="@isBusy"
+                    @onclick="RefreshAsync"
+                    class="border rounded px-4 py-2">
+
+                Refresh
+
+            </button>
+
+        </div>
+
+    </div>
+
+    <!-- Feedback -->
+
+    @if (!string.IsNullOrWhiteSpace(message))
+    {
+        <div class="border rounded p-3 mb-4 text-sm"
+             role="status">
+
+            @message
+
+        </div>
+    }
+
+    @if (requiresLogin)
+    {
+        <a href="/login"
+           data-enhance-nav="false"
+           class="inline-block underline mb-4">
+
+            Sign in again
+
+        </a>
+    }
+
+    <!-- Create / rename form -->
+
+    @if (showForm && !requiresLogin)
+    {
+        <TagForm
+            @key="formModel"
+            Model="@formModel"
+            IsEditing="@editingTagId.HasValue"
+            IsSaving="@isBusy"
+            OnSave="SaveTagAsync"
+            OnCancel="CloseForm" />
+    }
+
+    <!-- Delete confirmation -->
+
+    @if (pendingDelete is not null && !requiresLogin)
+    {
+        <div class="border rounded-lg p-4 mb-4">
+
+            <h3 class="font-semibold">
+                Delete @pendingDelete.Name?
+            </h3>
+
+            <p class="text-sm mt-2">
+
+                This permanently deletes the tag and
+                removes its assignments from all
+                associated flashcards, including
+                archived flashcards.
+
+            </p>
+
+            <p class="text-sm mt-2">
+
+                Last loaded assignment count:
+                @pendingDelete.FlashcardCount.
+
+                No flashcards will be deleted.
+
+            </p>
+
+            <div class="flex gap-2 mt-4">
+
+                <button type="button"
+                        disabled="@isBusy"
+                        @onclick="ConfirmDeleteAsync"
+                        class="border rounded px-4 py-2">
+
+                    Confirm Delete
+
+                </button>
+
+                <button type="button"
+                        disabled="@isBusy"
+                        @onclick="CancelDelete"
+                        class="border rounded px-4 py-2">
+
+                    Cancel
+
+                </button>
+
+            </div>
+
+        </div>
+    }
+
+    <!-- Tag list -->
+
+    @if (isLoading)
+    {
+        <p role="status">Loading tags...</p>
+    }
+    else if (loadFailed)
+    {
+        <EmptyState
+            Title="Unable to Load Tags"
+            Description="Refresh the list or sign in again." />
+    }
+    else if (tags.Count == 0)
+    {
+        <EmptyState
+            Title="No Tags Yet"
+            Description="Create tags to categorize your flashcards." />
+    }
+    else
+    {
+        <div class="overflow-x-auto border rounded-lg">
+
+            <table class="w-full text-sm text-left">
+
+                <thead class="border-b">
+
+                    <tr>
+                        <th class="p-3">Tag Name</th>
+                        <th class="p-3">Flashcards</th>
+                        <th class="p-3">Created</th>
+                        <th class="p-3">Actions</th>
+                    </tr>
+
+                </thead>
+
+                <tbody class="divide-y">
+
+                    @foreach (var tag in tags)
+                    {
+                        <tr @key="tag.Id">
+
+                            <td class="p-3">
+                                <span class="inline-block border
+                                             rounded-full px-3 py-1
+                                             break-all">
+
+                                    @tag.Name
+
+                                </span>
+                            </td>
+
+                            <td class="p-3">
+                                @tag.FlashcardCount
+                            </td>
+
+                            <td class="p-3">
+                                @tag.CreatedAt.ToString(
+                                    "MMM dd, yyyy") UTC
+                            </td>
+
+                            <td class="p-3">
+
+                                <div class="flex flex-wrap gap-2">
+
+                                    <button type="button"
+                                            disabled="@(isBusy
+                                                || requiresLogin
+                                                || showForm)"
+                                            @onclick="() =>
+                                                OpenEditForm(tag)"
+                                            class="border rounded
+                                                   px-3 py-2">
+
+                                        Rename
+
+                                    </button>
+
+                                    <button type="button"
+                                            disabled="@(isBusy
+                                                || requiresLogin
+                                                || showForm)"
+                                            @onclick="() =>
+                                                RequestDelete(tag)"
+                                            class="border rounded
+                                                   px-3 py-2">
+
+                                        Delete
+
+                                    </button>
+
+                                </div>
+
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <p class="text-sm mt-4">
+            Showing @tags.Count tag(s).
+        </p>
+
+    }
+
+</div>
+
+@code {
+    private IReadOnlyList<TagDto> tags =
+        Array.Empty<TagDto>();
+
+    private TagFormDto formModel = new();
+
+    private Guid? editingTagId;
+    private TagDto? pendingDelete;
+
+    private bool showForm;
+    private bool isLoading = true;
+    private bool isBusy;
+    private bool loadFailed;
+    private bool requiresLogin;
+
+    private string? message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshAsync();
+    }
+
+    // ============================
+    // Retrieve tags
+    // ============================
+
+    private async Task LoadTagsAsync()
+    {
+        isLoading = true;
+        loadFailed = false;
+
+        try
+        {
+            tags = await TagService.GetTagsAsync();
+            requiresLogin = false;
+        }
+        catch (Exception ex)
+        {
+            tags = Array.Empty<TagDto>();
+            loadFailed = true;
+
+            HandleOperationError(ex);
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (isBusy)
+        {
+            return;
+        }
+
+        isBusy = true;
+        message = null;
+
+        try
+        {
+            CloseForm();
+            pendingDelete = null;
+
+            await LoadTagsAsync();
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    // ============================
+    // Form controls
+    // ============================
+
+    private void OpenCreateForm()
+    {
+        if (isBusy || requiresLogin)
+        {
+            return;
+        }
+
+        editingTagId = null;
+        pendingDelete = null;
+
+        formModel = new TagFormDto();
+
+        message = null;
+        showForm = true;
+    }
+
+    private void OpenEditForm(TagDto tag)
+    {
+        if (isBusy || requiresLogin)
+        {
+            return;
+        }
+
+        editingTagId = tag.Id;
+        pendingDelete = null;
+
+        formModel = new TagFormDto
+        {
+            Name = tag.Name
+        };
+
+        message = null;
+        showForm = true;
+    }
+
+    private void CloseForm()
+    {
+        showForm = false;
+        editingTagId = null;
+
+        formModel = new TagFormDto();
+    }
+
+    // ============================
+    // Create or rename
+    // ============================
+
+    private async Task SaveTagAsync()
+    {
+        if (isBusy || requiresLogin)
+        {
+            return;
+        }
+
+        isBusy = true;
+        message = null;
+
+        try
+        {
+            if (editingTagId.HasValue)
+            {
+                await TagService.RenameTagAsync(
+                    editingTagId.Value,
+                    formModel);
+
+                message = "Tag renamed successfully.";
+            }
+            else
+            {
+                await TagService.CreateTagAsync(
+                    formModel);
+
+                message = "Tag created successfully.";
+            }
+
+            CloseForm();
+
+            await LoadTagsAsync();
+        }
+        catch (Exception ex)
+        {
+            HandleOperationError(ex);
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    // ============================
+    // Delete tag
+    // ============================
+
+    private void RequestDelete(TagDto tag)
+    {
+        if (isBusy || requiresLogin)
+        {
+            return;
+        }
+
+        CloseForm();
+
+        pendingDelete = tag;
+        message = null;
+    }
+
+    private void CancelDelete()
+    {
+        pendingDelete = null;
+    }
+
+    private async Task ConfirmDeleteAsync()
+    {
+        if (isBusy
+            || requiresLogin
+            || pendingDelete is null)
+        {
+            return;
+        }
+
+        isBusy = true;
+        message = null;
+
+        try
+        {
+            await TagService.DeleteTagAsync(
+                pendingDelete.Id);
+
+            pendingDelete = null;
+
+            message = "Tag deleted successfully.";
+
+            await LoadTagsAsync();
+        }
+        catch (Exception ex)
+        {
+            pendingDelete = null;
+
+            HandleOperationError(ex);
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    // ============================
+    // Error handling
+    // ============================
+
+    private void HandleOperationError(Exception ex)
+    {
+        switch (ex)
+        {
+            case UnauthorizedAccessException:
+
+                requiresLogin = true;
+
+                tags = Array.Empty<TagDto>();
+
+                message =
+                    "Your session has expired. Please sign in again.";
+
+                break;
+
+            case ArgumentException:
+
+                message = ex.Message;
+
+                break;
+
+            case InvalidOperationException
+                when ex.Message.StartsWith(
+                    "A tag with this name",
+                    StringComparison.Ordinal):
+
+                message = ex.Message;
+
+                break;
+
+            case KeyNotFoundException:
+
+                message =
+                    "This tag is no longer available. Refresh the list.";
+
+                break;
+
+            case DbUpdateConcurrencyException:
+
+                message =
+                    "Related flashcards changed elsewhere. " +
+                    "Refresh the list and try again.";
+
+                break;
+
+            case PostgresException pg
+                when pg.SqlState ==
+                    PostgresErrorCodes.SerializationFailure:
+
+            case DbUpdateException updateException
+                when updateException.InnerException
+                    is PostgresException innerPg
+                    && innerPg.SqlState ==
+                       PostgresErrorCodes.SerializationFailure:
+
+                message =
+                    "A concurrent change was detected. " +
+                    "Refresh the list and try again.";
+
+                break;
+
+            default:
+
+                Logger.LogError(
+                    "Tag operation failed. Error type: {ErrorType}",
+                    ex.GetType().Name);
+
+                message =
+                    "Unable to complete the tag operation.";
+
+                break;
+        }
+    }
+}

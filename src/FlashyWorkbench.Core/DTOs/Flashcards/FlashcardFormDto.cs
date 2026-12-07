@@ -33,4 +33,6 @@ public sealed class FlashcardFormDto
     public string? Explanation { get; set; }
 
     public long ExpectedContentVersion { get; set; }
+
+    public List<Guid> TagIds { get; set; } = new();
 }

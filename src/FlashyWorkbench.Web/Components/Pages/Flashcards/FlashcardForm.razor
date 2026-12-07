@@ -1,5 +1,6 @@
 @using FlashyWorkbench.Core.DTOs.Flashcards
 @using FlashyWorkbench.Core.DTOs.Decks
+@using FlashyWorkbench.Core.DTOs.Tags
 
 <div class="border rounded-lg p-4 md:p-6 mb-6">
 
@@ -126,6 +127,52 @@
 
             </div>
 
+            <!-- Tag selection -->
+
+            <div class="flex flex-col gap-2">
+                <label class="text-sm font-medium">
+                    Tags (Optional)
+                </label>
+
+                @if (AvailableTags.Count == 0)
+                {
+                    <p class="text-sm">
+                        No tags available. Create tags using the Tags tab.
+                    </p>
+                }
+                else
+                {
+                    <div class="border rounded-lg p-3
+                                max-h-60 overflow-y-auto">
+
+                        <div class="grid grid-cols-1
+                                    sm:grid-cols-2 gap-3">
+
+                            @foreach (var tag in AvailableTags)
+                            {
+                                <label @key="tag.Id"
+                                    class="flex items-center gap-2
+                                            cursor-pointer">
+
+                                    <input type="checkbox"
+                                        checked="@Model.TagIds.Contains(tag.Id)"
+                                        disabled="@IsSaving"
+                                        @onchange="e => ToggleTag(tag.Id, e)"
+                                        class="w-4 h-4" />
+
+                                    <span class="text-sm break-all">
+                                        @tag.Name
+                                    </span>
+                                </label>
+                            }
+                        </div>
+                    </div>
+                    <p class="text-xs">
+                        @Model.TagIds.Count tag(s) selected.
+                    </p>
+                }
+            </div>
+
             @if (IsEditing)
             {
                 <p class="text-xs">
@@ -182,6 +229,10 @@
     public IReadOnlyList<DeckDto> Decks { get; set; }
         = Array.Empty<DeckDto>();
 
+    [Parameter, EditorRequired]
+    public IReadOnlyList<TagDto> AvailableTags { get; set; }
+        = Array.Empty<TagDto>();
+
     [Parameter]
     public bool IsEditing { get; set; }
 
@@ -207,6 +258,28 @@
         if (!IsSaving)
         {
             await OnCancel.InvokeAsync();
+        }
+    }
+
+    private void ToggleTag(Guid tagId, ChangeEventArgs args)
+    {
+        if (IsSaving)
+        {
+            return;
+        }
+
+        var isSelected = args.Value is bool value && value;
+
+        if (isSelected)
+        {
+            if (!Model.TagIds.Contains(tagId))
+            {
+                Model.TagIds.Add(tagId);
+            }
+        }
+        else
+        {
+            Model.TagIds.Remove(tagId);
         }
     }
 }

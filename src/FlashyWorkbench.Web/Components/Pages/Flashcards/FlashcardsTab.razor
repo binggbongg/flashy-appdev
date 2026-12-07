@@ -2,10 +2,13 @@
 @using FlashyWorkbench.Core.DTOs.Decks
 @using FlashyWorkbench.Infrastructure.Services
 @using Microsoft.EntityFrameworkCore
+@using FlashyWorkbench.Core.DTOs.Tags
+@using Npgsql
 
 @inject FlashcardService FlashcardService
 @inject DeckService DeckService
 @inject ILogger<FlashcardsTab> Logger
+@inject TagService TagService
 
 <div>
 
@@ -106,6 +109,7 @@
             @key="formModel"
             Model="@formModel"
             Decks="@decks"
+            AvailableTags="@availableTags"
             IsEditing="@editingFlashcardId.HasValue"
             IsSaving="@(isBusy || hasConflict)"
             OnSave="SaveFlashcardAsync"
@@ -218,6 +222,7 @@
                         <th class="p-3">Question</th>
                         <th class="p-3">Answer</th>
                         <th class="p-3">Deck</th>
+                        <th class="p-3">Tags</th>
                         <th class="p-3">Actions</th>
                     </tr>
 
@@ -263,9 +268,7 @@
                                     <details class="mt-2">
 
                                         <summary class="cursor-pointer">
-
                                             Explanation
-
                                         </summary>
 
                                         <p class="mt-2
@@ -290,6 +293,34 @@
                                     <p class="text-xs mt-1">
                                         Deck archived
                                     </p>
+                                }
+
+                            </td>
+
+                            <td class="p-3 min-w-32">
+
+                                @if (flashcard.Tags.Count == 0)
+                                {
+                                    <span class="text-xs">
+                                        No tags
+                                    </span>
+                                }
+                                else
+                                {
+                                    <div class="flex flex-wrap gap-1">
+
+                                        @foreach (var tag in flashcard.Tags)
+                                        {
+                                            <span @key="tag.Id"
+                                                class="border rounded-full
+                                                        px-2 py-1 text-xs break-all">
+
+                                                @tag.Name
+
+                                            </span>
+                                        }
+
+                                    </div>
                                 }
 
                             </td>
@@ -447,12 +478,17 @@
                 ? Array.Empty<DeckDto>()
                 : await DeckService.GetDecksAsync();
 
+            availableTags = ShowArchived
+                ? Array.Empty<TagDto>()
+                : await TagService.GetTagsAsync();
+
             requiresLogin = false;
         }
         catch (UnauthorizedAccessException)
         {
             flashcards = Array.Empty<FlashcardDto>();
             decks = Array.Empty<DeckDto>();
+            availableTags = Array.Empty<TagDto>();
 
             requiresLogin = true;
             loadFailed = true;
@@ -464,6 +500,7 @@
         {
             flashcards = Array.Empty<FlashcardDto>();
             decks = Array.Empty<DeckDto>();
+            availableTags = Array.Empty<TagDto>();
 
             loadFailed = true;
 
@@ -505,10 +542,7 @@
 
     private void OpenEditForm(FlashcardDto flashcard)
     {
-        if (isBusy || requiresLogin)
-        {
-            return;
-        }
+        if (isBusy || requiresLogin) return;
 
         editingFlashcardId = flashcard.Id;
         pendingArchive = null;
@@ -521,7 +555,11 @@
             Explanation = flashcard.Explanation,
 
             ExpectedContentVersion =
-                flashcard.ContentVersion
+                flashcard.ContentVersion,
+
+            TagIds = flashcard.Tags
+                .Select(x => x.Id)
+                .ToList()
         };
 
         hasConflict = false;
@@ -745,6 +783,22 @@
 
                 break;
 
+            case PostgresException pg
+                when pg.SqlState ==
+                    PostgresErrorCodes.SerializationFailure:
+
+            case DbUpdateException updateException
+                when updateException.InnerException
+                    is PostgresException innerPg
+                    && innerPg.SqlState ==
+                    PostgresErrorCodes.SerializationFailure:
+
+                hasConflict = showForm;
+
+                message = "A concurrent change was detected. " + "Reload the latest data before trying again.";
+                
+                break;
+
             default:
 
                 Logger.LogError(
@@ -757,4 +811,6 @@
                 break;
         }
     }
+
+    private IReadOnlyList<TagDto> availableTags = Array.Empty<TagDto>();
 }

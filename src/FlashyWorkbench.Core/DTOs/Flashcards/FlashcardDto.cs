@@ -1,3 +1,5 @@
+using FlashyWorkbench.Core.DTOs.Tags;
+
 namespace FlashyWorkbench.Core.DTOs.Flashcards;
 
 public sealed class FlashcardDto
@@ -26,4 +28,6 @@ public sealed class FlashcardDto
     public DateTime CreatedAt { get; init; }
 
     public DateTime UpdatedAt { get; init; }
+
+    public IReadOnlyList<TagDto> Tags { get; init; } = Array.Empty<TagDto>();
 }
