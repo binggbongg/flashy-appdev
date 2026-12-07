@@ -3,6 +3,7 @@ using FlashyWorkbench.Core.Entities.Flashcards;
 using FlashyWorkbench.Core.Entities.Integrations;
 using FlashyWorkbench.Core.Entities.Analytics;
 using FlashyWorkbench.Core.Entities.Syllabus;
+using FlashyWorkbench.Core.Entities.PracticeTests;
 using Microsoft.EntityFrameworkCore;
 
 namespace FlashyWorkbench.Infrastructure.Persistence;
@@ -21,7 +22,8 @@ public class AppDbContext : DbContext
 
     public DbSet<Deck> Decks => Set<Deck>();
 
-    public DbSet<Flashcard> Flashcards => Set<Flashcard>();
+    public DbSet<Flashcard> Flashcards
+        => Set<Flashcard>();
 
     public DbSet<Tag> Tags => Set<Tag>();
 
@@ -73,6 +75,26 @@ public class AppDbContext : DbContext
 
     public DbSet<FlashcardTopic> FlashcardTopics
         => Set<FlashcardTopic>();
+
+    // Practice tests
+
+    public DbSet<PracticeTest> PracticeTests
+        => Set<PracticeTest>();
+
+    public DbSet<QuestionGroup> QuestionGroups
+        => Set<QuestionGroup>();
+
+    public DbSet<TestQuestion> TestQuestions
+        => Set<TestQuestion>();
+
+    public DbSet<TestQuestionOption> TestQuestionOptions
+        => Set<TestQuestionOption>();
+
+    public DbSet<TestAttempt> TestAttempts
+        => Set<TestAttempt>();
+
+    public DbSet<TestAttemptAnswer> TestAttemptAnswers
+        => Set<TestAttemptAnswer>();
 
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)

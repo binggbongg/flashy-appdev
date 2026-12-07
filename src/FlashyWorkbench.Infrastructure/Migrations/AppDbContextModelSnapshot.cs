@@ -703,6 +703,341 @@ namespace FlashyWorkbench.Infrastructure.Migrations
                     b.ToTable("sync_logs", "flashy");
                 });
 
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.PracticeTests.PracticeTest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<string>("GenerationMode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("GenerationSettingsJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<bool>("IsArchived")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<int>("RequestedQuestionCount")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("SyllabusId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("TimeLimitMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "SyllabusId");
+
+                    b.HasIndex("UserId", "IsArchived", "CreatedAt");
+
+                    b.ToTable("practice_tests", "flashy", t =>
+                        {
+                            t.HasCheckConstraint("CK_practice_tests_question_count", "\"RequestedQuestionCount\" > 0");
+
+                            t.HasCheckConstraint("CK_practice_tests_time_limit", "\"TimeLimitMinutes\" IS NULL OR \"TimeLimitMinutes\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.PracticeTests.QuestionGroup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Instructions")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PracticeTestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PracticeTestId", "SortOrder")
+                        .IsUnique();
+
+                    b.ToTable("question_groups", "flashy", t =>
+                        {
+                            t.HasCheckConstraint("CK_question_groups_sort_order", "\"SortOrder\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.PracticeTests.TestAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AttemptNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("DurationSeconds")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal>("MaxScore")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<Guid>("PracticeTestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("Score")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PracticeTestId", "AttemptNumber")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "Status", "StartedAt");
+
+                    b.ToTable("test_attempts", "flashy", t =>
+                        {
+                            t.HasCheckConstraint("CK_test_attempts_attempt_number", "\"AttemptNumber\" > 0");
+
+                            t.HasCheckConstraint("CK_test_attempts_duration", "\"DurationSeconds\" IS NULL OR \"DurationSeconds\" >= 0");
+
+                            t.HasCheckConstraint("CK_test_attempts_expiration", "\"ExpiresAt\" IS NULL OR \"ExpiresAt\" >= \"StartedAt\"");
+
+                            t.HasCheckConstraint("CK_test_attempts_max_score", "\"MaxScore\" > 0");
+
+                            t.HasCheckConstraint("CK_test_attempts_score", "\"Score\" IS NULL OR (\"Score\" >= 0 AND \"Score\" <= \"MaxScore\")");
+                        });
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.PracticeTests.TestAttemptAnswer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AnswerText")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("AnsweredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("GradedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool?>("IsCorrect")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal?>("PointsAwarded")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<Guid>("PracticeTestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("SelectedOptionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TestAttemptId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TestQuestionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TestAttemptId", "TestQuestionId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "PracticeTestId", "TestAttemptId");
+
+                    b.HasIndex("UserId", "PracticeTestId", "TestQuestionId", "SelectedOptionId");
+
+                    b.ToTable("test_attempt_answers", "flashy", t =>
+                        {
+                            t.HasCheckConstraint("CK_test_attempt_answers_input", "\"SelectedOptionId\" IS NULL OR \"AnswerText\" IS NULL");
+
+                            t.HasCheckConstraint("CK_test_attempt_answers_points", "\"PointsAwarded\" IS NULL OR \"PointsAwarded\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.PracticeTests.TestQuestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AcceptedAnswersJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("CorrectAnswer")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Explanation")
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("Points")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasDefaultValue(1.0m);
+
+                    b.Property<Guid>("PracticeTestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("QuestionGroupId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("QuestionText")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("QuestionType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<long?>("SourceContentVersion")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid?>("SourceFlashcardId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("SyllabusTopicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TopicNameSnapshot")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuestionGroupId", "SortOrder")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "SourceFlashcardId");
+
+                    b.HasIndex("UserId", "SyllabusTopicId");
+
+                    b.HasIndex("UserId", "PracticeTestId", "QuestionGroupId");
+
+                    b.ToTable("test_questions", "flashy", t =>
+                        {
+                            t.HasCheckConstraint("CK_test_questions_points", "\"Points\" > 0");
+
+                            t.HasCheckConstraint("CK_test_questions_sort_order", "\"SortOrder\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.PracticeTests.TestQuestionOption", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsCorrect")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("OptionText")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PracticeTestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TestQuestionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TestQuestionId")
+                        .IsUnique()
+                        .HasFilter("\"IsCorrect\" = TRUE");
+
+                    b.HasIndex("TestQuestionId", "SortOrder")
+                        .IsUnique();
+
+                    b.ToTable("test_question_options", "flashy", t =>
+                        {
+                            t.HasCheckConstraint("CK_test_question_options_sort_order", "\"SortOrder\" >= 0");
+                        });
+                });
+
             modelBuilder.Entity("FlashyWorkbench.Core.Entities.Syllabus.FlashcardTopic", b =>
                 {
                     b.Property<Guid>("FlashcardId")
@@ -1051,6 +1386,118 @@ namespace FlashyWorkbench.Infrastructure.Migrations
                     b.Navigation("SyncJob");
                 });
 
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.PracticeTests.PracticeTest", b =>
+                {
+                    b.HasOne("FlashyWorkbench.Core.Entities.Identity.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FlashyWorkbench.Core.Entities.Syllabus.Syllabus", "Syllabus")
+                        .WithMany()
+                        .HasForeignKey("UserId", "SyllabusId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Syllabus");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.PracticeTests.QuestionGroup", b =>
+                {
+                    b.HasOne("FlashyWorkbench.Core.Entities.PracticeTests.PracticeTest", "PracticeTest")
+                        .WithMany("QuestionGroups")
+                        .HasForeignKey("UserId", "PracticeTestId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("PracticeTest");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.PracticeTests.TestAttempt", b =>
+                {
+                    b.HasOne("FlashyWorkbench.Core.Entities.PracticeTests.PracticeTest", "PracticeTest")
+                        .WithMany("Attempts")
+                        .HasForeignKey("UserId", "PracticeTestId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("PracticeTest");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.PracticeTests.TestAttemptAnswer", b =>
+                {
+                    b.HasOne("FlashyWorkbench.Core.Entities.PracticeTests.TestAttempt", "TestAttempt")
+                        .WithMany("Answers")
+                        .HasForeignKey("UserId", "PracticeTestId", "TestAttemptId")
+                        .HasPrincipalKey("UserId", "PracticeTestId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FlashyWorkbench.Core.Entities.PracticeTests.TestQuestion", "TestQuestion")
+                        .WithMany()
+                        .HasForeignKey("UserId", "PracticeTestId", "TestQuestionId")
+                        .HasPrincipalKey("UserId", "PracticeTestId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FlashyWorkbench.Core.Entities.PracticeTests.TestQuestionOption", "SelectedOption")
+                        .WithMany()
+                        .HasForeignKey("UserId", "PracticeTestId", "TestQuestionId", "SelectedOptionId")
+                        .HasPrincipalKey("UserId", "PracticeTestId", "TestQuestionId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("SelectedOption");
+
+                    b.Navigation("TestAttempt");
+
+                    b.Navigation("TestQuestion");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.PracticeTests.TestQuestion", b =>
+                {
+                    b.HasOne("FlashyWorkbench.Core.Entities.Flashcards.Flashcard", "SourceFlashcard")
+                        .WithMany()
+                        .HasForeignKey("UserId", "SourceFlashcardId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FlashyWorkbench.Core.Entities.Syllabus.SyllabusTopic", "SyllabusTopic")
+                        .WithMany()
+                        .HasForeignKey("UserId", "SyllabusTopicId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FlashyWorkbench.Core.Entities.PracticeTests.QuestionGroup", "QuestionGroup")
+                        .WithMany("Questions")
+                        .HasForeignKey("UserId", "PracticeTestId", "QuestionGroupId")
+                        .HasPrincipalKey("UserId", "PracticeTestId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("QuestionGroup");
+
+                    b.Navigation("SourceFlashcard");
+
+                    b.Navigation("SyllabusTopic");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.PracticeTests.TestQuestionOption", b =>
+                {
+                    b.HasOne("FlashyWorkbench.Core.Entities.PracticeTests.TestQuestion", "TestQuestion")
+                        .WithMany("Options")
+                        .HasForeignKey("UserId", "PracticeTestId", "TestQuestionId")
+                        .HasPrincipalKey("UserId", "PracticeTestId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("TestQuestion");
+                });
+
             modelBuilder.Entity("FlashyWorkbench.Core.Entities.Syllabus.FlashcardTopic", b =>
                 {
                     b.HasOne("FlashyWorkbench.Core.Entities.Flashcards.Flashcard", "Flashcard")
@@ -1147,6 +1594,28 @@ namespace FlashyWorkbench.Infrastructure.Migrations
                     b.Navigation("Conflicts");
 
                     b.Navigation("Logs");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.PracticeTests.PracticeTest", b =>
+                {
+                    b.Navigation("Attempts");
+
+                    b.Navigation("QuestionGroups");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.PracticeTests.QuestionGroup", b =>
+                {
+                    b.Navigation("Questions");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.PracticeTests.TestAttempt", b =>
+                {
+                    b.Navigation("Answers");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.PracticeTests.TestQuestion", b =>
+                {
+                    b.Navigation("Options");
                 });
 
             modelBuilder.Entity("FlashyWorkbench.Core.Entities.Syllabus.Syllabus", b =>
