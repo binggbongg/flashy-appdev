@@ -6,6 +6,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using FlashyWorkbench.Core.Interfaces;
 using FlashyWorkbench.Infrastructure.Services;
+using FlashyWorkbench.Core.Interfaces.Synchronization;
+using FlashyWorkbench.Core.Services.Synchronization;
+using FlashyWorkbench.Infrastructure.Integrations.Common;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -108,6 +111,20 @@ builder.Services.AddScoped<DeckService>();
 builder.Services.AddScoped<FlashcardService>();
 builder.Services.AddScoped<TagService>();
 builder.Services.AddScoped<FlashcardBulkService>();
+
+// Synchronization services ----
+
+builder.Services.AddSingleton<ContentSnapshotService>();
+
+builder.Services.AddSingleton<
+    ISyncComparisonService,
+    SyncComparisonService>();
+
+builder.Services.AddScoped<
+    ISyncSnapshotReader,
+    SyncSnapshotReader>();
+
+builder.Services.AddScoped<SyncEvaluationService>();
 
 // Blazor services ----
 
