@@ -176,6 +176,482 @@ namespace FlashyWorkbench.Infrastructure.Migrations
                     b.ToTable("users", "flashy");
                 });
 
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Integrations.AnkiCard", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AnkiConnectionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AnkiNoteMappingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("CardOrdinal")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("CardType")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeckName")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<long?>("DueValue")
+                        .HasColumnType("bigint");
+
+                    b.Property<int?>("EaseFactor")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("ExternalCardId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int?>("IntervalDays")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool?>("IsDue")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("Lapses")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("LastImportedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("NextReviewAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("Queue")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Repetitions")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("UserId", "Id");
+
+                    b.HasIndex("AnkiConnectionId", "ExternalCardId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "AnkiConnectionId", "AnkiNoteMappingId");
+
+                    b.HasIndex("UserId", "IsArchived", "NextReviewAt");
+
+                    b.ToTable("anki_cards", "flashy");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Integrations.AnkiConnection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CollectionKey")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ConnectionName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsAutoSyncEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LastSyncedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ProfileName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "CollectionKey")
+                        .IsUnique();
+
+                    b.ToTable("anki_connections", "flashy");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Integrations.AnkiNoteMapping", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AnkiConnectionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("AnkiNoteId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("AnswerFieldName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("FlashcardId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("LastSyncedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastSyncedContentJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<long?>("LastSyncedContentVersion")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("NoteTypeName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("QuestionFieldName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AnkiConnectionId", "AnkiNoteId")
+                        .IsUnique();
+
+                    b.HasIndex("AnkiConnectionId", "FlashcardId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "FlashcardId");
+
+                    b.ToTable("anki_note_mappings", "flashy");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Integrations.GoogleSheetConnection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsAutoSyncEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("LastSyncedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("SheetId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SheetName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("SpreadsheetId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("SpreadsheetName")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "SpreadsheetId", "SheetId")
+                        .IsUnique();
+
+                    b.ToTable("google_sheet_connections", "flashy");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Integrations.GoogleSheetMapping", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("DeveloperMetadataId")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("FlashcardId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("GoogleSheetConnectionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("LastKnownRowNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("LastSyncedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastSyncedContentJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<long?>("LastSyncedContentVersion")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GoogleSheetConnectionId", "FlashcardId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "FlashcardId");
+
+                    b.HasIndex("UserId", "GoogleSheetConnectionId");
+
+                    b.ToTable("google_sheet_mappings", "flashy");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Integrations.SyncConflict", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("BaseContentJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<long?>("BaseContentVersion")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("FlashcardId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("IncomingContentJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("IncomingSource")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("LocalContentJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<long>("LocalContentVersion")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ResolvedContentJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid?>("SyncJobId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "FlashcardId");
+
+                    b.HasIndex("UserId", "SyncJobId");
+
+                    b.HasIndex("UserId", "Status", "CreatedAt");
+
+                    b.ToTable("sync_conflicts", "flashy");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Integrations.SyncJob", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AnkiConnectionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasColumnType("text");
+
+                    b.Property<int>("FailureCount")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("GoogleSheetConnectionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("JobType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime?>("LeaseExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("LeaseToken")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("MaxAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("NextRetryAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PayloadJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("ProcessedCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<int>("SuccessCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Target")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "AnkiConnectionId");
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.HasIndex("UserId", "GoogleSheetConnectionId");
+
+                    b.HasIndex("Status", "NextRetryAt", "CreatedAt");
+
+                    b.ToTable("sync_jobs", "flashy");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Integrations.SyncLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DetailsJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid?>("FlashcardId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Level")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("SyncJobId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SyncJobId", "CreatedAt");
+
+                    b.HasIndex("UserId", "FlashcardId");
+
+                    b.HasIndex("UserId", "SyncJobId");
+
+                    b.ToTable("sync_logs", "flashy");
+                });
+
             modelBuilder.Entity("FlashyWorkbench.Core.Entities.Flashcards.Deck", b =>
                 {
                     b.HasOne("FlashyWorkbench.Core.Entities.Identity.User", "User")
@@ -231,6 +707,156 @@ namespace FlashyWorkbench.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Integrations.AnkiCard", b =>
+                {
+                    b.HasOne("FlashyWorkbench.Core.Entities.Integrations.AnkiConnection", "Connection")
+                        .WithMany("Cards")
+                        .HasForeignKey("UserId", "AnkiConnectionId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FlashyWorkbench.Core.Entities.Integrations.AnkiNoteMapping", "NoteMapping")
+                        .WithMany("Cards")
+                        .HasForeignKey("UserId", "AnkiConnectionId", "AnkiNoteMappingId")
+                        .HasPrincipalKey("UserId", "AnkiConnectionId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Connection");
+
+                    b.Navigation("NoteMapping");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Integrations.AnkiConnection", b =>
+                {
+                    b.HasOne("FlashyWorkbench.Core.Entities.Identity.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Integrations.AnkiNoteMapping", b =>
+                {
+                    b.HasOne("FlashyWorkbench.Core.Entities.Integrations.AnkiConnection", "Connection")
+                        .WithMany("NoteMappings")
+                        .HasForeignKey("UserId", "AnkiConnectionId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FlashyWorkbench.Core.Entities.Flashcards.Flashcard", "Flashcard")
+                        .WithMany()
+                        .HasForeignKey("UserId", "FlashcardId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Connection");
+
+                    b.Navigation("Flashcard");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Integrations.GoogleSheetConnection", b =>
+                {
+                    b.HasOne("FlashyWorkbench.Core.Entities.Identity.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Integrations.GoogleSheetMapping", b =>
+                {
+                    b.HasOne("FlashyWorkbench.Core.Entities.Flashcards.Flashcard", "Flashcard")
+                        .WithMany()
+                        .HasForeignKey("UserId", "FlashcardId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FlashyWorkbench.Core.Entities.Integrations.GoogleSheetConnection", "Connection")
+                        .WithMany("Mappings")
+                        .HasForeignKey("UserId", "GoogleSheetConnectionId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Connection");
+
+                    b.Navigation("Flashcard");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Integrations.SyncConflict", b =>
+                {
+                    b.HasOne("FlashyWorkbench.Core.Entities.Flashcards.Flashcard", "Flashcard")
+                        .WithMany()
+                        .HasForeignKey("UserId", "FlashcardId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FlashyWorkbench.Core.Entities.Integrations.SyncJob", "SyncJob")
+                        .WithMany("Conflicts")
+                        .HasForeignKey("UserId", "SyncJobId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Flashcard");
+
+                    b.Navigation("SyncJob");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Integrations.SyncJob", b =>
+                {
+                    b.HasOne("FlashyWorkbench.Core.Entities.Identity.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FlashyWorkbench.Core.Entities.Integrations.AnkiConnection", "AnkiConnection")
+                        .WithMany()
+                        .HasForeignKey("UserId", "AnkiConnectionId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FlashyWorkbench.Core.Entities.Integrations.GoogleSheetConnection", "GoogleSheetConnection")
+                        .WithMany()
+                        .HasForeignKey("UserId", "GoogleSheetConnectionId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("AnkiConnection");
+
+                    b.Navigation("GoogleSheetConnection");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Integrations.SyncLog", b =>
+                {
+                    b.HasOne("FlashyWorkbench.Core.Entities.Flashcards.Flashcard", null)
+                        .WithMany()
+                        .HasForeignKey("UserId", "FlashcardId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FlashyWorkbench.Core.Entities.Integrations.SyncJob", "SyncJob")
+                        .WithMany("Logs")
+                        .HasForeignKey("UserId", "SyncJobId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("SyncJob");
+                });
+
             modelBuilder.Entity("FlashyWorkbench.Core.Entities.Flashcards.Deck", b =>
                 {
                     b.Navigation("Flashcards");
@@ -251,6 +877,30 @@ namespace FlashyWorkbench.Infrastructure.Migrations
                     b.Navigation("Decks");
 
                     b.Navigation("Tags");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Integrations.AnkiConnection", b =>
+                {
+                    b.Navigation("Cards");
+
+                    b.Navigation("NoteMappings");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Integrations.AnkiNoteMapping", b =>
+                {
+                    b.Navigation("Cards");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Integrations.GoogleSheetConnection", b =>
+                {
+                    b.Navigation("Mappings");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Integrations.SyncJob", b =>
+                {
+                    b.Navigation("Conflicts");
+
+                    b.Navigation("Logs");
                 });
 #pragma warning restore 612, 618
         }

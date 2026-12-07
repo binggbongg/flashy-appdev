@@ -13,9 +13,7 @@ public class AppDbContext : DbContext
     {
     }
 
-    // ============================
     // Core entities
-    // ============================
 
     public DbSet<User> Users => Set<User>();
 
@@ -28,9 +26,7 @@ public class AppDbContext : DbContext
     public DbSet<FlashcardTag> FlashcardTags
         => Set<FlashcardTag>();
 
-    // ============================
     // Google Sheets integration
-    // ============================
 
     public DbSet<GoogleSheetConnection> GoogleSheetConnections
         => Set<GoogleSheetConnection>();
@@ -38,9 +34,7 @@ public class AppDbContext : DbContext
     public DbSet<GoogleSheetMapping> GoogleSheetMappings
         => Set<GoogleSheetMapping>();
 
-    // ============================
     // Anki integration
-    // ============================
 
     public DbSet<AnkiConnection> AnkiConnections
         => Set<AnkiConnection>();
@@ -51,9 +45,7 @@ public class AppDbContext : DbContext
     public DbSet<AnkiCard> AnkiCards
         => Set<AnkiCard>();
 
-    // ============================
     // Synchronization
-    // ============================
 
     public DbSet<SyncJob> SyncJobs
         => Set<SyncJob>();
