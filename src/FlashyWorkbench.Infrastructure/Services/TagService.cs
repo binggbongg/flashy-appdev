@@ -115,8 +115,9 @@ public sealed class TagService
                 cancellationToken);
 
         await using var transaction =
-            await db.Database.BeginTransactionAsync(
-                IsolationLevel.Serializable,
+            await WorkbenchWriteLock.BeginAsync(
+                db,
+                userId,
                 cancellationToken);
 
         var tag = await db.Tags
@@ -175,8 +176,9 @@ public sealed class TagService
                 cancellationToken);
 
         await using var transaction =
-            await db.Database.BeginTransactionAsync(
-                IsolationLevel.Serializable,
+            await WorkbenchWriteLock.BeginAsync(
+                db,
+                userId,
                 cancellationToken);
 
         var tag = await db.Tags

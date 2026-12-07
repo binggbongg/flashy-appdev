@@ -5,6 +5,7 @@
     <Project Path="src/FlashyWorkbench.Web/FlashyWorkbench.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/FlashyWorkbench.IntegrationTests/FlashyWorkbench.IntegrationTests.csproj" />
     <Project Path="tests/FlashyWorkbench.Tests/FlashyWorkbench.Tests.csproj" />
   </Folder>
 </Solution>

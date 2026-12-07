@@ -58,6 +58,20 @@
 
     </div>
 
+    <!-- Search and filter controls -->
+
+    @if (!requiresLogin)
+    {
+        <FlashcardFilters
+            @key="filterModel"
+            Model="@filterModel"
+            Decks="@filterDecks"
+            Tags="@availableTags"
+            IsBusy="@(isBusy || showForm || pendingArchive is not null)"
+            OnApply="ApplyFiltersAsync"
+            OnClear="ClearFiltersAsync" />
+    }
+
     <!-- Bulk operation controls -->
     @if (selectedFlashcards.Count > 0
         && !requiresLogin

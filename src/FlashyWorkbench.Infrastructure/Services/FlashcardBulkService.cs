@@ -56,8 +56,9 @@ public sealed class FlashcardBulkService
                 cancellationToken);
 
         await using var transaction =
-            await db.Database.BeginTransactionAsync(
-                IsolationLevel.Serializable,
+            await WorkbenchWriteLock.BeginAsync(
+                db,
+                userId,
                 cancellationToken);
 
         // ============================

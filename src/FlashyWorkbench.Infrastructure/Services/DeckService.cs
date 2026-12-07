@@ -77,6 +77,12 @@ public sealed class DeckService
         await using var db =
             await _dbContextFactory.CreateDbContextAsync(
                 cancellationToken);
+        
+        await using var transaction =
+            await WorkbenchWriteLock.BeginAsync(
+                db,
+                userId,
+                cancellationToken);
 
         await EnsureUniqueNameAsync(
             db,
@@ -104,6 +110,9 @@ public sealed class DeckService
             db,
             cancellationToken);
 
+        await transaction.CommitAsync(
+            cancellationToken);
+
         return deck.Id;
     }
 
@@ -123,6 +132,12 @@ public sealed class DeckService
 
         await using var db =
             await _dbContextFactory.CreateDbContextAsync(
+                cancellationToken);
+
+        await using var transaction =
+            await WorkbenchWriteLock.BeginAsync(
+                db,
+                userId,
                 cancellationToken);
 
         var deck = await db.Decks
@@ -151,6 +166,9 @@ public sealed class DeckService
 
         await SaveDeckChangesAsync(
             db,
+            cancellationToken);
+        
+        await transaction.CommitAsync(
             cancellationToken);
     }
 
@@ -198,10 +216,16 @@ public sealed class DeckService
             await _dbContextFactory.CreateDbContextAsync(
                 cancellationToken);
 
+        await using var transaction =
+            await WorkbenchWriteLock.BeginAsync(
+                db,
+                userId,
+                cancellationToken);
+
         var deck = await db.Decks
             .SingleOrDefaultAsync(
                 x => x.Id == deckId
-                     && x.UserId == userId,
+                    && x.UserId == userId,
                 cancellationToken);
 
         if (deck is null)
@@ -219,6 +243,9 @@ public sealed class DeckService
         deck.UpdatedAt = DateTime.UtcNow;
 
         await db.SaveChangesAsync(cancellationToken);
+
+        await transaction.CommitAsync(
+            cancellationToken);
     }
 
     // ============================

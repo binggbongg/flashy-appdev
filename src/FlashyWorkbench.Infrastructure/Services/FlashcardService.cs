@@ -3,7 +3,6 @@ using FlashyWorkbench.Core.Entities.Flashcards;
 using FlashyWorkbench.Core.Interfaces;
 using FlashyWorkbench.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using System.Data;
 using FlashyWorkbench.Core.DTOs.Tags;
 using FlashyWorkbench.Core.DTOs.Common;
 using FlashyWorkbench.Core.Enums;
@@ -131,8 +130,9 @@ public sealed class FlashcardService
         // during this database operation.
 
         await using var transaction =
-            await db.Database.BeginTransactionAsync(
-                IsolationLevel.RepeatableRead,
+            await WorkbenchWriteLock.BeginAsync(
+                db,
+                userId,
                 cancellationToken);
 
         // ============================
@@ -327,8 +327,9 @@ public sealed class FlashcardService
                 cancellationToken);
 
         await using var transaction =
-            await db.Database.BeginTransactionAsync(
-                IsolationLevel.Serializable,
+            await WorkbenchWriteLock.BeginAsync(
+                db,
+                userId,
                 cancellationToken);
 
         await EnsureActiveDeckAsync(
@@ -401,8 +402,9 @@ public sealed class FlashcardService
                 cancellationToken);
 
         await using var transaction =
-            await db.Database.BeginTransactionAsync(
-                IsolationLevel.Serializable,
+            await WorkbenchWriteLock.BeginAsync(
+                db,
+                userId,
                 cancellationToken);
 
         var flashcard = await db.Flashcards
