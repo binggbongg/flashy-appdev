@@ -1,0 +1,122 @@
+<div class="flex flex-col sm:flex-row
+            sm:items-center sm:justify-between
+            gap-3 border-t pt-4 mt-4">
+
+    <!-- Record information -->
+
+    <div class="text-sm">
+
+        Showing @FirstItemNumber–@LastItemNumber
+        of @TotalCount record(s)
+
+    </div>
+
+    <!-- Navigation buttons -->
+
+    <div class="flex flex-wrap items-center gap-2">
+
+        <button type="button"
+                disabled="@(IsBusy || PageNumber <= 1)"
+                @onclick="GoToFirstAsync"
+                class="border rounded px-3 py-2
+                       text-sm disabled:opacity-50">
+
+            First
+
+        </button>
+
+        <button type="button"
+                disabled="@(IsBusy || PageNumber <= 1)"
+                @onclick="GoToPreviousAsync"
+                class="border rounded px-3 py-2
+                       text-sm disabled:opacity-50">
+
+            Previous
+
+        </button>
+
+        <span class="text-sm px-2">
+
+            Page @PageNumber of @TotalPages
+
+        </span>
+
+        <button type="button"
+                disabled="@(IsBusy || PageNumber >= TotalPages)"
+                @onclick="GoToNextAsync"
+                class="border rounded px-3 py-2
+                       text-sm disabled:opacity-50">
+
+            Next
+
+        </button>
+
+        <button type="button"
+                disabled="@(IsBusy || PageNumber >= TotalPages)"
+                @onclick="GoToLastAsync"
+                class="border rounded px-3 py-2
+                       text-sm disabled:opacity-50">
+
+            Last
+
+        </button>
+
+    </div>
+
+</div>
+
+@code {
+    [Parameter]
+    public int PageNumber { get; set; } = 1;
+
+    [Parameter]
+    public int TotalPages { get; set; } = 1;
+
+    [Parameter]
+    public int TotalCount { get; set; }
+
+    [Parameter]
+    public int FirstItemNumber { get; set; }
+
+    [Parameter]
+    public int LastItemNumber { get; set; }
+
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    [Parameter]
+    public EventCallback<int> OnPageChanged { get; set; }
+
+    private Task GoToFirstAsync()
+    {
+        return ChangePageAsync(1);
+    }
+
+    private Task GoToPreviousAsync()
+    {
+        return ChangePageAsync(PageNumber - 1);
+    }
+
+    private Task GoToNextAsync()
+    {
+        return ChangePageAsync(PageNumber + 1);
+    }
+
+    private Task GoToLastAsync()
+    {
+        return ChangePageAsync(TotalPages);
+    }
+
+    private async Task ChangePageAsync(int page)
+    {
+        if (IsBusy
+            || page < 1
+            || page > TotalPages
+            || page == PageNumber)
+        {
+            return;
+        }
+
+        await OnPageChanged.InvokeAsync(page);
+    }
+}

@@ -5,6 +5,8 @@ using FlashyWorkbench.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using System.Data;
 using FlashyWorkbench.Core.DTOs.Tags;
+using FlashyWorkbench.Core.DTOs.Common;
+using FlashyWorkbench.Core.Enums;
 
 namespace FlashyWorkbench.Infrastructure.Services;
 
@@ -84,6 +86,227 @@ public sealed class FlashcardService
                     .ToList()
             })
             .ToListAsync(cancellationToken);
+    }
+
+    // ============================
+    // Search and paginate flashcards
+    // ============================
+
+    public async Task<PagedResult<FlashcardDto>>
+        SearchFlashcardsAsync(
+            FlashcardQueryDto options,
+            CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+
+        var userId = await _currentUserService
+            .GetRequiredUserIdAsync();
+
+        var searchTerm = options.SearchTerm?.Trim()
+            ?? string.Empty;
+
+        if (searchTerm.Length > 200)
+        {
+            throw new ArgumentException(
+                "Search cannot exceed 200 characters.");
+        }
+
+        if (options.PageSize is not (10 or 25 or 50 or 100))
+        {
+            throw new ArgumentException(
+                "Invalid page size.");
+        }
+
+        if (!Enum.IsDefined(options.SortOrder))
+        {
+            throw new ArgumentException(
+                "Invalid sort order.");
+        }
+
+        await using var db =
+            await _dbContextFactory.CreateDbContextAsync(
+                cancellationToken);
+
+        // Keep the count and page results consistent
+        // during this database operation.
+
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(
+                IsolationLevel.RepeatableRead,
+                cancellationToken);
+
+        // ============================
+        // User ownership and archive
+        // ============================
+
+        var query = db.Flashcards
+            .AsNoTracking()
+            .Where(x =>
+                x.UserId == userId
+                && x.IsArchived == options.Archived);
+
+        if (!options.Archived)
+        {
+            query = query.Where(
+                x => !x.Deck.IsArchived);
+        }
+
+        // ============================
+        // Text search
+        // ============================
+
+        if (!string.IsNullOrWhiteSpace(searchTerm))
+        {
+            var pattern =
+                $"%{EscapeSearchTerm(searchTerm)}%";
+
+            query = query.Where(x =>
+                EF.Functions.ILike(
+                    x.Question,
+                    pattern,
+                    "\\")
+                ||
+                EF.Functions.ILike(
+                    x.Answer,
+                    pattern,
+                    "\\")
+                ||
+                (
+                    x.Explanation != null
+                    && EF.Functions.ILike(
+                        x.Explanation,
+                        pattern,
+                        "\\")
+                ));
+        }
+
+        // ============================
+        // Deck filtering
+        // ============================
+
+        if (options.DeckId.HasValue)
+        {
+            var deckId = options.DeckId.Value;
+
+            query = query.Where(
+                x => x.DeckId == deckId);
+        }
+
+        // ============================
+        // Tag filtering
+        // ============================
+
+        if (options.TagId.HasValue)
+        {
+            var tagId = options.TagId.Value;
+
+            query = query.Where(x =>
+                x.FlashcardTags.Any(ft =>
+                    ft.UserId == userId
+                    && ft.TagId == tagId));
+        }
+
+        // ============================
+        // Count matching records
+        // ============================
+
+        var totalCount = await query
+            .CountAsync(cancellationToken);
+
+        var totalPages = Math.Max(
+            1,
+            (int)Math.Ceiling(
+                (double)totalCount
+                / options.PageSize));
+
+        var pageNumber = Math.Clamp(
+            options.PageNumber,
+            1,
+            totalPages);
+
+        // ============================
+        // Sorting
+        // ============================
+
+        var orderedQuery = options.SortOrder switch
+        {
+            FlashcardSortOrder.UpdatedOldest =>
+                query.OrderBy(x => x.UpdatedAt),
+
+            FlashcardSortOrder.CreatedNewest =>
+                query.OrderByDescending(x => x.CreatedAt),
+
+            FlashcardSortOrder.CreatedOldest =>
+                query.OrderBy(x => x.CreatedAt),
+
+            FlashcardSortOrder.QuestionAscending =>
+                query.OrderBy(x => x.Question),
+
+            FlashcardSortOrder.QuestionDescending =>
+                query.OrderByDescending(x => x.Question),
+
+            _ => query.OrderByDescending(
+                x => x.UpdatedAt)
+        };
+
+        // ============================
+        // Retrieve requested page
+        // ============================
+
+        var items = await orderedQuery
+            .ThenBy(x => x.Id)
+            .Skip((pageNumber - 1) * options.PageSize)
+            .Take(options.PageSize)
+            .Select(x => new FlashcardDto
+            {
+                Id = x.Id,
+
+                DeckId = x.DeckId,
+                DeckName = x.Deck.Name,
+                IsDeckArchived = x.Deck.IsArchived,
+
+                Question = x.Question,
+                Answer = x.Answer,
+                Explanation = x.Explanation,
+
+                ContentVersion = x.ContentVersion,
+                IsArchived = x.IsArchived,
+
+                CreatedAt = x.CreatedAt,
+                UpdatedAt = x.UpdatedAt,
+
+                Tags = x.FlashcardTags
+                    .Where(ft => ft.UserId == userId)
+                    .OrderBy(ft => ft.Tag.Name)
+                    .Select(ft => new TagDto
+                    {
+                        Id = ft.Tag.Id,
+                        Name = ft.Tag.Name,
+                        CreatedAt = ft.Tag.CreatedAt
+                    })
+                    .ToList()
+            })
+            .ToListAsync(cancellationToken);
+
+        await transaction.CommitAsync(
+            cancellationToken);
+
+        return new PagedResult<FlashcardDto>
+        {
+            Items = items,
+            TotalCount = totalCount,
+            PageNumber = pageNumber,
+            PageSize = options.PageSize
+        };
+    }
+
+    private static string EscapeSearchTerm(
+        string value)
+    {
+        return value
+            .Replace("\\", "\\\\")
+            .Replace("%", "\\%")
+            .Replace("_", "\\_");
     }
 
     // ============================

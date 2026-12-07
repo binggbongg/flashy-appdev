@@ -4,6 +4,8 @@
 @using Microsoft.EntityFrameworkCore
 @using FlashyWorkbench.Core.DTOs.Tags
 @using Npgsql
+@using FlashyWorkbench.Core.DTOs.Common
+@using FlashyWorkbench.Core.Enums
 
 @inject FlashcardService FlashcardService
 @inject DeckService DeckService
@@ -11,9 +13,7 @@
 @inject TagService TagService
 
 <div>
-
     <!-- Header -->
-
     <div class="flex flex-wrap items-center
                 justify-between gap-3 mb-4">
 
@@ -57,8 +57,20 @@
 
     </div>
 
-    <!-- No active decks -->
+    <!-- Search and filter controls -->
+    @if (!requiresLogin)
+    {
+        <FlashcardFilters
+            @key="filterModel"
+            Model="@filterModel"
+            Decks="@filterDecks"
+            Tags="@availableTags"
+            IsBusy="@(isBusy || showForm || pendingArchive is not null)"
+            OnApply="ApplyFiltersAsync"
+            OnClear="ClearFiltersAsync" />
+    }
 
+    <!-- No active decks -->
     @if (!ShowArchived
          && !isLoading
          && !loadFailed
@@ -202,13 +214,31 @@
     }
     else if (flashcards.Count == 0)
     {
-        <EmptyState
-            Title="@(ShowArchived
-                ? "No Archived Flashcards"
-                : "No Flashcards Yet")"
-            Description="@(ShowArchived
-                ? "Individually archived flashcards will appear here."
-                : "Create your first flashcard using an active deck.")" />
+        @if (HasActiveFilters)
+        {
+            <EmptyState
+                Title="No Matching Flashcards"
+                Description="Try adjusting your search or clearing the selected filters." />
+
+            <button type="button"
+                    disabled="@(isBusy || showForm)"
+                    @onclick="ClearFiltersAsync"
+                    class="border rounded px-4 py-2 mt-4">
+
+                Clear Filters
+
+            </button>
+        }
+        else
+        {
+            <EmptyState
+                Title="@(ShowArchived
+                    ? "No Archived Flashcards"
+                    : "No Flashcards Yet")"
+                Description="@(ShowArchived
+                    ? "Individually archived flashcards will appear here."
+                    : "Create your first flashcard using an active deck.")" />
+        }
     }
     else
     {
@@ -398,15 +428,15 @@
 
         </div>
 
-        <p class="text-sm mt-4">
-
-            Showing @flashcards.Count
-            @(ShowArchived ? "archived" : "active")
-            flashcard(s).
-
-        </p>
+        <Pagination
+            PageNumber="@pagedResult.PageNumber"
+            TotalPages="@pagedResult.TotalPages"
+            TotalCount="@pagedResult.TotalCount"
+            FirstItemNumber="@pagedResult.FirstItemNumber"
+            LastItemNumber="@pagedResult.LastItemNumber"
+            IsBusy="@(isBusy || showForm || requiresLogin || pendingArchive is not null)"
+            OnPageChanged="ChangePageAsync" />
     }
-
 </div>
 
 @code {
@@ -440,6 +470,13 @@
 
     protected override async Task OnInitializedAsync()
     {
+        filterModel = new FlashcardQueryDto
+        {
+            Archived = ShowArchived
+        };
+
+        appliedQuery = CopyQuery(filterModel);
+
         await RefreshAsync();
     }
 
@@ -453,6 +490,8 @@
         isBusy = true;
         message = null;
 
+        pendingArchive = null;
+
         try
         {
             await LoadDataAsync();
@@ -463,24 +502,91 @@
         }
     }
 
-    private async Task LoadDataAsync()
+    private async Task LoadDataAsync(
+        bool reloadOptions = true)
     {
         isLoading = true;
         loadFailed = false;
 
         try
         {
-            flashcards =
-                await FlashcardService.GetFlashcardsAsync(
-                    ShowArchived);
+            if (reloadOptions)
+            {
+                var activeDecks =
+                    await DeckService.GetDecksAsync();
 
-            decks = ShowArchived
-                ? Array.Empty<DeckDto>()
-                : await DeckService.GetDecksAsync();
+                // Only active decks are permitted
+                // in the flashcard editor.
 
-            availableTags = ShowArchived
-                ? Array.Empty<TagDto>()
-                : await TagService.GetTagsAsync();
+                decks = ShowArchived
+                    ? Array.Empty<DeckDto>()
+                    : activeDecks;
+
+                // Archived flashcards can belong to
+                // active or archived decks.
+
+                if (ShowArchived)
+                {
+                    var archivedDecks =
+                        await DeckService.GetDecksAsync(true);
+
+                    filterDecks = activeDecks
+                        .Concat(archivedDecks)
+                        .OrderBy(x => x.Name)
+                        .ToList();
+                }
+                else
+                {
+                    filterDecks = activeDecks;
+                }
+
+                availableTags =
+                    await TagService.GetTagsAsync();
+
+                // Remove filter selections that are
+                // no longer available.
+
+                if (appliedQuery.DeckId.HasValue
+                    && !filterDecks.Any(x =>
+                        x.Id == appliedQuery.DeckId.Value))
+                {
+                    appliedQuery.DeckId = null;
+                    appliedQuery.PageNumber = 1;
+                }
+
+                if (appliedQuery.TagId.HasValue
+                    && !availableTags.Any(x =>
+                        x.Id == appliedQuery.TagId.Value))
+                {
+                    appliedQuery.TagId = null;
+                    appliedQuery.PageNumber = 1;
+                }
+
+                if (filterModel.DeckId.HasValue
+                    && !filterDecks.Any(x =>
+                        x.Id == filterModel.DeckId.Value))
+                {
+                    filterModel.DeckId = null;
+                }
+
+                if (filterModel.TagId.HasValue
+                    && !availableTags.Any(x =>
+                        x.Id == filterModel.TagId.Value))
+                {
+                    filterModel.TagId = null;
+                }
+            }
+
+            appliedQuery.Archived = ShowArchived;
+
+            pagedResult =
+                await FlashcardService
+                    .SearchFlashcardsAsync(appliedQuery);
+
+            flashcards = pagedResult.Items;
+
+            appliedQuery.PageNumber =
+                pagedResult.PageNumber;
 
             requiresLogin = false;
         }
@@ -488,7 +594,10 @@
         {
             flashcards = Array.Empty<FlashcardDto>();
             decks = Array.Empty<DeckDto>();
+            filterDecks = Array.Empty<DeckDto>();
             availableTags = Array.Empty<TagDto>();
+
+            pagedResult = new PagedResult<FlashcardDto>();
 
             requiresLogin = true;
             loadFailed = true;
@@ -496,11 +605,24 @@
             message =
                 "Your session has expired. Please sign in again.";
         }
+        catch (ArgumentException ex)
+        {
+            flashcards = Array.Empty<FlashcardDto>();
+
+            pagedResult = new PagedResult<FlashcardDto>();
+
+            loadFailed = true;
+
+            message = ex.Message;
+        }
         catch (Exception ex)
         {
             flashcards = Array.Empty<FlashcardDto>();
             decks = Array.Empty<DeckDto>();
+            filterDecks = Array.Empty<DeckDto>();
             availableTags = Array.Empty<TagDto>();
+
+            pagedResult = new PagedResult<FlashcardDto>();
 
             loadFailed = true;
 
@@ -607,12 +729,14 @@
                 await FlashcardService
                     .CreateFlashcardAsync(formModel);
 
+                appliedQuery.PageNumber = 1;
+
                 message =
-                    "Flashcard created successfully.";
+                    "Flashcard created successfully. " +
+                    "It will appear if it matches your current filters.";
             }
 
             CloseForm();
-
             await LoadDataAsync();
         }
         catch (Exception ex)
@@ -813,4 +937,129 @@
     }
 
     private IReadOnlyList<TagDto> availableTags = Array.Empty<TagDto>();
+
+    private FlashcardQueryDto filterModel = new();
+
+    private FlashcardQueryDto appliedQuery = new();
+
+    private PagedResult<FlashcardDto> pagedResult =
+        new();
+
+    private IReadOnlyList<DeckDto> filterDecks =
+        Array.Empty<DeckDto>();
+
+    private bool HasActiveFilters =>
+        !string.IsNullOrWhiteSpace(
+            appliedQuery.SearchTerm)
+        || appliedQuery.DeckId.HasValue
+        || appliedQuery.TagId.HasValue;
+
+    private static FlashcardQueryDto CopyQuery(
+        FlashcardQueryDto source)
+    {
+        return new FlashcardQueryDto
+        {
+            SearchTerm = source.SearchTerm?.Trim(),
+
+            DeckId = source.DeckId,
+
+            TagId = source.TagId,
+
+            Archived = source.Archived,
+
+            SortOrder = source.SortOrder,
+
+            PageNumber = source.PageNumber,
+
+            PageSize = source.PageSize
+        };
+    }
+
+    private async Task ApplyFiltersAsync()
+    {
+        if (isBusy || showForm || requiresLogin)
+        {
+            return;
+        }
+
+        isBusy = true;
+        message = null;
+
+        pendingArchive = null;
+
+        try
+        {
+            appliedQuery = CopyQuery(filterModel);
+
+            appliedQuery.Archived = ShowArchived;
+            appliedQuery.PageNumber = 1;
+
+            await LoadDataAsync(
+                reloadOptions: false);
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private async Task ClearFiltersAsync()
+    {
+        if (isBusy || showForm || requiresLogin)
+        {
+            return;
+        }
+
+        isBusy = true;
+        message = null;
+
+        pendingArchive = null;
+
+        try
+        {
+            filterModel = new FlashcardQueryDto
+            {
+                Archived = ShowArchived
+            };
+
+            appliedQuery = CopyQuery(filterModel);
+
+            await LoadDataAsync();
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private async Task ChangePageAsync(
+        int pageNumber)
+    {
+        if (isBusy
+            || showForm
+            || requiresLogin
+            || pageNumber < 1
+            || pageNumber > pagedResult.TotalPages
+            || pageNumber == appliedQuery.PageNumber)
+        {
+            return;
+        }
+
+        isBusy = true;
+        message = null;
+
+        pendingArchive = null;
+
+        try
+        {
+            appliedQuery.PageNumber = pageNumber;
+
+            await LoadDataAsync(
+                reloadOptions: false);
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
 }

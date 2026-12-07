@@ -1,0 +1,257 @@
+@using FlashyWorkbench.Core.DTOs.Decks
+@using FlashyWorkbench.Core.DTOs.Tags
+@using FlashyWorkbench.Core.DTOs.Flashcards
+@using FlashyWorkbench.Core.Enums
+
+<div class="border rounded-lg p-4 mb-4">
+
+    <h3 class="font-semibold mb-4">
+
+        Search and Filters
+
+    </h3>
+
+    <EditForm Model="@Model"
+              OnSubmit="ApplyAsync">
+
+        <div class="flex flex-col gap-4">
+
+            <!-- Text search -->
+
+            <div class="flex flex-col gap-1">
+
+                <label for="flashcard-search"
+                       class="text-sm font-medium">
+
+                    Search flashcards
+
+                </label>
+
+                <InputText
+                    id="flashcard-search"
+                    @bind-Value="Model.SearchTerm"
+                    maxlength="200"
+                    disabled="@IsBusy"
+                    placeholder="Search questions, answers or explanations..."
+                    class="border rounded px-3 py-2 w-full" />
+
+            </div>
+
+            <!-- Filter controls -->
+
+            <div class="grid grid-cols-1
+                        sm:grid-cols-2
+                        xl:grid-cols-4 gap-3">
+
+                <!-- Deck -->
+
+                <div class="flex flex-col gap-1">
+
+                    <label for="filter-deck"
+                           class="text-sm font-medium">
+
+                        Deck
+
+                    </label>
+
+                    <InputSelect
+                        id="filter-deck"
+                        @bind-Value="Model.DeckId"
+                        disabled="@IsBusy"
+                        class="border rounded px-3 py-2">
+
+                        <option value="">
+                            All Decks
+                        </option>
+
+                        @foreach (var deck in Decks)
+                        {
+                            <option value="@deck.Id">
+
+                                @deck.Name
+                                @(deck.IsArchived
+                                    ? " (Archived)"
+                                    : "")
+
+                            </option>
+                        }
+
+                    </InputSelect>
+
+                </div>
+
+                <!-- Tag -->
+
+                <div class="flex flex-col gap-1">
+
+                    <label for="filter-tag"
+                           class="text-sm font-medium">
+
+                        Tag
+
+                    </label>
+
+                    <InputSelect
+                        id="filter-tag"
+                        @bind-Value="Model.TagId"
+                        disabled="@IsBusy"
+                        class="border rounded px-3 py-2">
+
+                        <option value="">
+                            All Tags
+                        </option>
+
+                        @foreach (var tag in Tags)
+                        {
+                            <option value="@tag.Id">
+                                @tag.Name
+                            </option>
+                        }
+
+                    </InputSelect>
+
+                </div>
+
+                <!-- Sorting -->
+
+                <div class="flex flex-col gap-1">
+
+                    <label for="filter-sort"
+                           class="text-sm font-medium">
+
+                        Sort By
+
+                    </label>
+
+                    <InputSelect
+                        id="filter-sort"
+                        @bind-Value="Model.SortOrder"
+                        disabled="@IsBusy"
+                        class="border rounded px-3 py-2">
+
+                        <option value="@FlashcardSortOrder.UpdatedNewest">
+                            Recently Updated
+                        </option>
+
+                        <option value="@FlashcardSortOrder.UpdatedOldest">
+                            Least Recently Updated
+                        </option>
+
+                        <option value="@FlashcardSortOrder.CreatedNewest">
+                            Newest Created
+                        </option>
+
+                        <option value="@FlashcardSortOrder.CreatedOldest">
+                            Oldest Created
+                        </option>
+
+                        <option value="@FlashcardSortOrder.QuestionAscending">
+                            Question A–Z
+                        </option>
+
+                        <option value="@FlashcardSortOrder.QuestionDescending">
+                            Question Z–A
+                        </option>
+
+                    </InputSelect>
+
+                </div>
+
+                <!-- Page size -->
+
+                <div class="flex flex-col gap-1">
+
+                    <label for="filter-page-size"
+                           class="text-sm font-medium">
+
+                        Rows Per Page
+
+                    </label>
+
+                    <InputSelect
+                        id="filter-page-size"
+                        @bind-Value="Model.PageSize"
+                        disabled="@IsBusy"
+                        class="border rounded px-3 py-2">
+
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+
+                    </InputSelect>
+
+                </div>
+
+            </div>
+
+            <!-- Filter actions -->
+
+            <div class="flex flex-wrap gap-2">
+
+                <button type="submit"
+                        disabled="@IsBusy"
+                        class="border rounded px-4 py-2
+                               hover:bg-gray-100
+                               disabled:opacity-50">
+
+                    Apply Filters
+
+                </button>
+
+                <button type="button"
+                        disabled="@IsBusy"
+                        @onclick="ClearAsync"
+                        class="border rounded px-4 py-2
+                               hover:bg-gray-100">
+
+                    Clear Filters
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </EditForm>
+
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public FlashcardQueryDto Model { get; set; }
+        = new();
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<DeckDto> Decks { get; set; }
+        = Array.Empty<DeckDto>();
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<TagDto> Tags { get; set; }
+        = Array.Empty<TagDto>();
+
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    [Parameter]
+    public EventCallback OnApply { get; set; }
+
+    [Parameter]
+    public EventCallback OnClear { get; set; }
+
+    private async Task ApplyAsync()
+    {
+        if (!IsBusy)
+        {
+            await OnApply.InvokeAsync();
+        }
+    }
+
+    private async Task ClearAsync()
+    {
+        if (!IsBusy)
+        {
+            await OnClear.InvokeAsync();
+        }
+    }
+}
