@@ -1,6 +1,8 @@
 using FlashyWorkbench.Core.Entities.Identity;
 using FlashyWorkbench.Core.Entities.Flashcards;
 using FlashyWorkbench.Core.Entities.Integrations;
+using FlashyWorkbench.Core.Entities.Analytics;
+using FlashyWorkbench.Core.Entities.Syllabus;
 using Microsoft.EntityFrameworkCore;
 
 namespace FlashyWorkbench.Infrastructure.Persistence;
@@ -55,6 +57,22 @@ public class AppDbContext : DbContext
 
     public DbSet<SyncConflict> SyncConflicts
         => Set<SyncConflict>();
+
+    // Study analytics
+
+    public DbSet<ReviewHistory> ReviewHistories
+        => Set<ReviewHistory>();
+
+    // Syllabus
+
+    public DbSet<Syllabus> Syllabuses
+        => Set<Syllabus>();
+
+    public DbSet<SyllabusTopic> SyllabusTopics
+        => Set<SyllabusTopic>();
+
+    public DbSet<FlashcardTopic> FlashcardTopics
+        => Set<FlashcardTopic>();
 
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)

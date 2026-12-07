@@ -23,6 +23,59 @@ namespace FlashyWorkbench.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Analytics.ReviewHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AnkiCardId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("EaseFactor")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("ExternalReviewId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("ImportedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("NewIntervalRaw")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("PreviousIntervalRaw")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ReviewDurationMs")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ReviewType")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AnkiCardId", "ExternalReviewId")
+                        .IsUnique();
+
+                    b.HasIndex("AnkiCardId", "ReviewedAt");
+
+                    b.HasIndex("UserId", "AnkiCardId");
+
+                    b.HasIndex("UserId", "ReviewedAt");
+
+                    b.ToTable("review_history", "flashy");
+                });
+
             modelBuilder.Entity("FlashyWorkbench.Core.Entities.Flashcards.Deck", b =>
                 {
                     b.Property<Guid>("Id")
@@ -239,8 +292,6 @@ namespace FlashyWorkbench.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
-
-                    b.HasAlternateKey("UserId", "Id");
 
                     b.HasIndex("AnkiConnectionId", "ExternalCardId")
                         .IsUnique();
@@ -652,6 +703,149 @@ namespace FlashyWorkbench.Infrastructure.Migrations
                     b.ToTable("sync_logs", "flashy");
                 });
 
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Syllabus.FlashcardTopic", b =>
+                {
+                    b.Property<Guid>("FlashcardId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SyllabusTopicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("FlashcardId", "SyllabusTopicId");
+
+                    b.HasIndex("UserId", "FlashcardId");
+
+                    b.HasIndex("UserId", "SyllabusTopicId");
+
+                    b.ToTable("flashcard_topics", "flashy");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Syllabus.Syllabus", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsArchived")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateOnly?>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Subject")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<DateOnly?>("TargetDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("syllabuses", "flashy");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Syllabus.SyllabusTopic", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsArchived")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid?>("ParentTopicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("SyllabusId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("TargetCardCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Weight")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(10, 4)
+                        .HasColumnType("numeric(10,4)")
+                        .HasDefaultValue(1.0m);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "SyllabusId", "ParentTopicId", "SortOrder");
+
+                    b.ToTable("syllabus_topics", "flashy", t =>
+                        {
+                            t.HasCheckConstraint("CK_syllabus_topics_parent", "\"ParentTopicId\" IS NULL OR \"ParentTopicId\" <> \"Id\"");
+
+                            t.HasCheckConstraint("CK_syllabus_topics_target_card_count", "\"TargetCardCount\" >= 0");
+
+                            t.HasCheckConstraint("CK_syllabus_topics_weight", "\"Weight\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Analytics.ReviewHistory", b =>
+                {
+                    b.HasOne("FlashyWorkbench.Core.Entities.Integrations.AnkiCard", "AnkiCard")
+                        .WithMany()
+                        .HasForeignKey("UserId", "AnkiCardId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AnkiCard");
+                });
+
             modelBuilder.Entity("FlashyWorkbench.Core.Entities.Flashcards.Deck", b =>
                 {
                     b.HasOne("FlashyWorkbench.Core.Entities.Identity.User", "User")
@@ -857,6 +1051,58 @@ namespace FlashyWorkbench.Infrastructure.Migrations
                     b.Navigation("SyncJob");
                 });
 
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Syllabus.FlashcardTopic", b =>
+                {
+                    b.HasOne("FlashyWorkbench.Core.Entities.Flashcards.Flashcard", "Flashcard")
+                        .WithMany()
+                        .HasForeignKey("UserId", "FlashcardId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FlashyWorkbench.Core.Entities.Syllabus.SyllabusTopic", "SyllabusTopic")
+                        .WithMany("FlashcardTopics")
+                        .HasForeignKey("UserId", "SyllabusTopicId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Flashcard");
+
+                    b.Navigation("SyllabusTopic");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Syllabus.Syllabus", b =>
+                {
+                    b.HasOne("FlashyWorkbench.Core.Entities.Identity.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Syllabus.SyllabusTopic", b =>
+                {
+                    b.HasOne("FlashyWorkbench.Core.Entities.Syllabus.Syllabus", "Syllabus")
+                        .WithMany("Topics")
+                        .HasForeignKey("UserId", "SyllabusId")
+                        .HasPrincipalKey("UserId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FlashyWorkbench.Core.Entities.Syllabus.SyllabusTopic", "ParentTopic")
+                        .WithMany("ChildTopics")
+                        .HasForeignKey("UserId", "SyllabusId", "ParentTopicId")
+                        .HasPrincipalKey("UserId", "SyllabusId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ParentTopic");
+
+                    b.Navigation("Syllabus");
+                });
+
             modelBuilder.Entity("FlashyWorkbench.Core.Entities.Flashcards.Deck", b =>
                 {
                     b.Navigation("Flashcards");
@@ -901,6 +1147,18 @@ namespace FlashyWorkbench.Infrastructure.Migrations
                     b.Navigation("Conflicts");
 
                     b.Navigation("Logs");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Syllabus.Syllabus", b =>
+                {
+                    b.Navigation("Topics");
+                });
+
+            modelBuilder.Entity("FlashyWorkbench.Core.Entities.Syllabus.SyllabusTopic", b =>
+                {
+                    b.Navigation("ChildTopics");
+
+                    b.Navigation("FlashcardTopics");
                 });
 #pragma warning restore 612, 618
         }
