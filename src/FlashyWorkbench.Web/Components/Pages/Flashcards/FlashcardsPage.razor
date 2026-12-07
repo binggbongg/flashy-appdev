@@ -12,14 +12,13 @@
         @bind-ActiveTab="activeTab" />
 
 <div>
-
     @switch (activeTab)
     {
         case "All Flashcards":
             <div>
-                <EmptyState
-                    Title="Flashcard Workbench"
-                    Description="Flashcard management will appear here." />
+                <FlashcardsTab
+                    @key="false"
+                    ShowArchived="false" />
             </div>
             break;
         case "Decks":
@@ -36,9 +35,9 @@
             break;
         case "Archived":
             <div>
-                <EmptyState
-                    Title="Archived Flashcards"
-                    Description="Archived flashcards will appear here." />
+                <FlashcardsTab
+                    @key="true"
+                    ShowArchived="true" />
             </div>
             break;
     }

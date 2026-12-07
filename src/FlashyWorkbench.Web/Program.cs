@@ -105,6 +105,7 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<UserProfileService>();
 builder.Services.AddScoped<DashboardService>();
 builder.Services.AddScoped<DeckService>();
+builder.Services.AddScoped<FlashcardService>();
 
 // Blazor services ----
 

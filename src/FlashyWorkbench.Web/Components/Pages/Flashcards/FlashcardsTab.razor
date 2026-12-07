@@ -1,0 +1,760 @@
+@using FlashyWorkbench.Core.DTOs.Flashcards
+@using FlashyWorkbench.Core.DTOs.Decks
+@using FlashyWorkbench.Infrastructure.Services
+@using Microsoft.EntityFrameworkCore
+
+@inject FlashcardService FlashcardService
+@inject DeckService DeckService
+@inject ILogger<FlashcardsTab> Logger
+
+<div>
+
+    <!-- Header -->
+
+    <div class="flex flex-wrap items-center
+                justify-between gap-3 mb-4">
+
+        <h2 class="text-lg font-semibold">
+
+            @(ShowArchived
+                ? "Archived Flashcards"
+                : "Flashcard Workbench")
+
+        </h2>
+
+        <div class="flex flex-wrap gap-2">
+
+            @if (!ShowArchived)
+            {
+                <button type="button"
+                        disabled="@(isBusy || showForm
+                            || requiresLogin || loadFailed
+                            || decks.Count == 0)"
+                        @onclick="OpenCreateForm"
+                        class="border rounded px-4 py-2
+                               hover:bg-gray-100
+                               disabled:opacity-50">
+
+                    + Add Flashcard
+
+                </button>
+            }
+
+            <button type="button"
+                    disabled="@isBusy"
+                    @onclick="RefreshAsync"
+                    class="border rounded px-4 py-2
+                           hover:bg-gray-100">
+
+                Refresh
+
+            </button>
+
+        </div>
+
+    </div>
+
+    <!-- No active decks -->
+
+    @if (!ShowArchived
+         && !isLoading
+         && !loadFailed
+         && decks.Count == 0)
+    {
+        <div class="border rounded-lg p-4 mb-4">
+
+            <p class="font-medium">
+                No active decks available.
+            </p>
+
+            <p class="text-sm mt-1">
+                Create or restore a deck using the Decks
+                tab before adding flashcards.
+            </p>
+
+        </div>
+    }
+
+    <!-- Feedback -->
+
+    @if (!string.IsNullOrWhiteSpace(message))
+    {
+        <div class="border rounded p-3 mb-4 text-sm"
+             role="status">
+
+            @message
+
+        </div>
+    }
+
+    @if (requiresLogin)
+    {
+        <a href="/login"
+           data-enhance-nav="false"
+           class="inline-block underline mb-4">
+
+            Sign in again
+
+        </a>
+    }
+
+    <!-- Flashcard form -->
+
+    @if (showForm && !requiresLogin)
+    {
+        <FlashcardForm
+            @key="formModel"
+            Model="@formModel"
+            Decks="@decks"
+            IsEditing="@editingFlashcardId.HasValue"
+            IsSaving="@(isBusy || hasConflict)"
+            OnSave="SaveFlashcardAsync"
+            OnCancel="CloseForm" />
+
+        @if (hasConflict)
+        {
+            <div class="border rounded p-3 mb-4">
+
+                <p class="text-sm">
+                    Your unsaved changes remain visible above.
+                    Copy them if needed before reloading.
+                </p>
+
+                <button type="button"
+                        disabled="@isBusy"
+                        @onclick="ReloadAfterConflictAsync"
+                        class="border rounded px-3 py-2 mt-2">
+
+                    Discard Draft and Reload
+
+                </button>
+
+            </div>
+        }
+    }
+
+    <!-- Archive confirmation -->
+
+    @if (pendingArchive is not null && !requiresLogin)
+    {
+        <div class="border rounded-lg p-4 mb-4">
+
+            <h3 class="font-semibold">
+                Archive this flashcard?
+            </h3>
+
+            <p class="mt-2 text-sm whitespace-pre-wrap
+                      wrap-break-word">
+
+                @pendingArchive.Question
+
+            </p>
+
+            <p class="text-sm mt-2">
+
+                This flashcard will be hidden from your
+                active workbench. Its content will not be deleted.
+
+            </p>
+
+            <div class="flex gap-2 mt-4">
+
+                <button type="button"
+                        disabled="@isBusy"
+                        @onclick="ConfirmArchiveAsync"
+                        class="border rounded px-4 py-2">
+
+                    Confirm Archive
+
+                </button>
+
+                <button type="button"
+                        disabled="@isBusy"
+                        @onclick="CancelArchive"
+                        class="border rounded px-4 py-2">
+
+                    Cancel
+
+                </button>
+
+            </div>
+
+        </div>
+    }
+
+    <!-- Flashcard list -->
+
+    @if (isLoading)
+    {
+        <p role="status">
+            Loading flashcards...
+        </p>
+    }
+    else if (loadFailed)
+    {
+        <EmptyState
+            Title="Unable to Load Flashcards"
+            Description="Refresh the list or sign in again." />
+    }
+    else if (flashcards.Count == 0)
+    {
+        <EmptyState
+            Title="@(ShowArchived
+                ? "No Archived Flashcards"
+                : "No Flashcards Yet")"
+            Description="@(ShowArchived
+                ? "Individually archived flashcards will appear here."
+                : "Create your first flashcard using an active deck.")" />
+    }
+    else
+    {
+        <div class="overflow-x-auto border rounded-lg">
+
+            <table class="w-full text-sm text-left">
+
+                <thead class="border-b">
+
+                    <tr>
+                        <th class="p-3">Question</th>
+                        <th class="p-3">Answer</th>
+                        <th class="p-3">Deck</th>
+                        <th class="p-3">Actions</th>
+                    </tr>
+
+                </thead>
+
+                <tbody class="divide-y">
+
+                    @foreach (var flashcard in flashcards)
+                    {
+                        <tr @key="flashcard.Id"
+                            class="align-top">
+
+                            <td class="p-3 min-w-48">
+
+                                <p class="whitespace-pre-wrap
+                                          wrap-break-word">
+
+                                    @flashcard.Question
+
+                                </p>
+
+                                <p class="text-xs mt-2">
+
+                                    Version:
+                                    @flashcard.ContentVersion
+
+                                </p>
+
+                            </td>
+
+                            <td class="p-3 min-w-48">
+
+                                <p class="whitespace-pre-wrap
+                                          wrap-break-word">
+
+                                    @flashcard.Answer
+
+                                </p>
+
+                                @if (!string.IsNullOrWhiteSpace(
+                                    flashcard.Explanation))
+                                {
+                                    <details class="mt-2">
+
+                                        <summary class="cursor-pointer">
+
+                                            Explanation
+
+                                        </summary>
+
+                                        <p class="mt-2
+                                                  whitespace-pre-wrap
+                                                  wrap-break-word">
+
+                                            @flashcard.Explanation
+
+                                        </p>
+
+                                    </details>
+                                }
+
+                            </td>
+
+                            <td class="p-3">
+
+                                @flashcard.DeckName
+
+                                @if (flashcard.IsDeckArchived)
+                                {
+                                    <p class="text-xs mt-1">
+                                        Deck archived
+                                    </p>
+                                }
+
+                            </td>
+
+                            <td class="p-3">
+
+                                <div class="flex flex-wrap gap-2">
+
+                                    @if (!ShowArchived)
+                                    {
+                                        <button type="button"
+                                                disabled="@(isBusy
+                                                    || showForm
+                                                    || requiresLogin)"
+                                                @onclick="() =>
+                                                    OpenEditForm(flashcard)"
+                                                class="border rounded
+                                                       px-3 py-2">
+
+                                            Edit
+
+                                        </button>
+
+                                        <button type="button"
+                                                disabled="@(isBusy
+                                                    || showForm
+                                                    || requiresLogin)"
+                                                @onclick="() =>
+                                                    RequestArchive(flashcard)"
+                                                class="border rounded
+                                                       px-3 py-2">
+
+                                            Archive
+
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button"
+                                                disabled="@(isBusy
+                                                    || requiresLogin
+                                                    || flashcard.IsDeckArchived)"
+                                                @onclick="() =>
+                                                    RestoreFlashcardAsync(
+                                                        flashcard)"
+                                                class="border rounded
+                                                       px-3 py-2
+                                                       disabled:opacity-50">
+
+                                            Restore
+
+                                        </button>
+                                    }
+
+                                </div>
+
+                                @if (ShowArchived
+                                     && flashcard.IsDeckArchived)
+                                {
+                                    <p class="text-xs mt-2">
+
+                                        Restore the parent deck first.
+
+                                    </p>
+                                }
+
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <p class="text-sm mt-4">
+
+            Showing @flashcards.Count
+            @(ShowArchived ? "archived" : "active")
+            flashcard(s).
+
+        </p>
+    }
+
+</div>
+
+@code {
+    [Parameter]
+    public bool ShowArchived { get; set; }
+
+    private IReadOnlyList<FlashcardDto> flashcards =
+        Array.Empty<FlashcardDto>();
+
+    private IReadOnlyList<DeckDto> decks =
+        Array.Empty<DeckDto>();
+
+    private FlashcardFormDto formModel = new();
+
+    private Guid? editingFlashcardId;
+
+    private FlashcardDto? pendingArchive;
+
+    private bool showForm;
+    private bool isLoading = true;
+    private bool isBusy;
+    private bool loadFailed;
+    private bool requiresLogin;
+    private bool hasConflict;
+
+    private string? message;
+
+    // ============================
+    // Initial loading
+    // ============================
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshAsync();
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (isBusy)
+        {
+            return;
+        }
+
+        isBusy = true;
+        message = null;
+
+        try
+        {
+            await LoadDataAsync();
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private async Task LoadDataAsync()
+    {
+        isLoading = true;
+        loadFailed = false;
+
+        try
+        {
+            flashcards =
+                await FlashcardService.GetFlashcardsAsync(
+                    ShowArchived);
+
+            decks = ShowArchived
+                ? Array.Empty<DeckDto>()
+                : await DeckService.GetDecksAsync();
+
+            requiresLogin = false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            flashcards = Array.Empty<FlashcardDto>();
+            decks = Array.Empty<DeckDto>();
+
+            requiresLogin = true;
+            loadFailed = true;
+
+            message =
+                "Your session has expired. Please sign in again.";
+        }
+        catch (Exception ex)
+        {
+            flashcards = Array.Empty<FlashcardDto>();
+            decks = Array.Empty<DeckDto>();
+
+            loadFailed = true;
+
+            Logger.LogError(
+                "Flashcard loading failed. Error type: {ErrorType}",
+                ex.GetType().Name);
+
+            message =
+                "Unable to retrieve your flashcards.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    // ============================
+    // Create and edit forms
+    // ============================
+
+    private void OpenCreateForm()
+    {
+        if (isBusy
+            || requiresLogin
+            || decks.Count == 0)
+        {
+            return;
+        }
+
+        editingFlashcardId = null;
+        pendingArchive = null;
+
+        formModel = new FlashcardFormDto();
+
+        hasConflict = false;
+        message = null;
+        showForm = true;
+    }
+
+    private void OpenEditForm(FlashcardDto flashcard)
+    {
+        if (isBusy || requiresLogin)
+        {
+            return;
+        }
+
+        editingFlashcardId = flashcard.Id;
+        pendingArchive = null;
+
+        formModel = new FlashcardFormDto
+        {
+            DeckId = flashcard.DeckId,
+            Question = flashcard.Question,
+            Answer = flashcard.Answer,
+            Explanation = flashcard.Explanation,
+
+            ExpectedContentVersion =
+                flashcard.ContentVersion
+        };
+
+        hasConflict = false;
+        message = null;
+        showForm = true;
+    }
+
+    private void CloseForm()
+    {
+        showForm = false;
+        hasConflict = false;
+
+        editingFlashcardId = null;
+        formModel = new FlashcardFormDto();
+    }
+
+    // ============================
+    // Save flashcard
+    // ============================
+
+    private async Task SaveFlashcardAsync()
+    {
+        if (isBusy || requiresLogin || hasConflict)
+        {
+            return;
+        }
+
+        isBusy = true;
+        message = null;
+
+        try
+        {
+            if (editingFlashcardId.HasValue)
+            {
+                await FlashcardService
+                    .UpdateFlashcardAsync(
+                        editingFlashcardId.Value,
+                        formModel);
+
+                message =
+                    "Flashcard saved successfully.";
+            }
+            else
+            {
+                await FlashcardService
+                    .CreateFlashcardAsync(formModel);
+
+                message =
+                    "Flashcard created successfully.";
+            }
+
+            CloseForm();
+
+            await LoadDataAsync();
+        }
+        catch (Exception ex)
+        {
+            HandleOperationError(ex);
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    // ============================
+    // Archive confirmation
+    // ============================
+
+    private void RequestArchive(FlashcardDto flashcard)
+    {
+        if (isBusy || requiresLogin || showForm)
+        {
+            return;
+        }
+
+        pendingArchive = flashcard;
+        message = null;
+    }
+
+    private void CancelArchive()
+    {
+        pendingArchive = null;
+    }
+
+    private async Task ConfirmArchiveAsync()
+    {
+        if (pendingArchive is null
+            || isBusy
+            || requiresLogin)
+        {
+            return;
+        }
+
+        await ChangeArchiveStatusAsync(
+            pendingArchive,
+            true);
+    }
+
+    // ============================
+    // Restore flashcard
+    // ============================
+
+    private Task RestoreFlashcardAsync(
+        FlashcardDto flashcard)
+    {
+        return ChangeArchiveStatusAsync(
+            flashcard,
+            false);
+    }
+
+    private async Task ChangeArchiveStatusAsync(
+        FlashcardDto flashcard,
+        bool archived)
+    {
+        if (isBusy || requiresLogin)
+        {
+            return;
+        }
+
+        isBusy = true;
+        message = null;
+
+        try
+        {
+            if (archived)
+            {
+                await FlashcardService
+                    .ArchiveFlashcardAsync(
+                        flashcard.Id,
+                        flashcard.ContentVersion);
+
+                message =
+                    "Flashcard archived successfully.";
+            }
+            else
+            {
+                await FlashcardService
+                    .RestoreFlashcardAsync(
+                        flashcard.Id,
+                        flashcard.ContentVersion);
+
+                message =
+                    "Flashcard restored successfully.";
+            }
+
+            pendingArchive = null;
+
+            await LoadDataAsync();
+        }
+        catch (Exception ex)
+        {
+            HandleOperationError(ex);
+
+            pendingArchive = null;
+
+            if (ex is DbUpdateConcurrencyException)
+            {
+                await LoadDataAsync();
+            }
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    // ============================
+    // Reload after a conflict
+    // ============================
+
+    private async Task ReloadAfterConflictAsync()
+    {
+        if (isBusy)
+        {
+            return;
+        }
+
+        CloseForm();
+
+        await RefreshAsync();
+    }
+
+    // ============================
+    // Error handling
+    // ============================
+
+    private void HandleOperationError(Exception ex)
+    {
+        switch (ex)
+        {
+            case UnauthorizedAccessException:
+
+                requiresLogin = true;
+
+                message =
+                    "Your session has expired. Please sign in again.";
+
+                break;
+
+            case DbUpdateConcurrencyException:
+
+                hasConflict = showForm;
+
+                message =
+                    "This flashcard was modified elsewhere. " +
+                    "Reload the latest version before editing again.";
+
+                break;
+
+            case ArgumentException:
+
+                message = ex.Message;
+
+                break;
+
+            case KeyNotFoundException:
+
+                message =
+                    "The requested flashcard is no longer available.";
+
+                break;
+
+            default:
+
+                Logger.LogError(
+                    "Flashcard operation failed. Error type: {ErrorType}",
+                    ex.GetType().Name);
+
+                message =
+                    "Unable to complete the flashcard operation.";
+
+                break;
+        }
+    }
+}

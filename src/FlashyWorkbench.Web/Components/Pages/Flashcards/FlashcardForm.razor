@@ -1,0 +1,212 @@
+@using FlashyWorkbench.Core.DTOs.Flashcards
+@using FlashyWorkbench.Core.DTOs.Decks
+
+<div class="border rounded-lg p-4 md:p-6 mb-6">
+
+    <h2 class="text-lg font-semibold mb-4">
+
+        @(IsEditing ? "Edit Flashcard" : "Create Flashcard")
+
+    </h2>
+
+    <EditForm Model="@Model"
+              OnValidSubmit="SubmitAsync">
+
+        <DataAnnotationsValidator />
+
+        <div class="flex flex-col gap-4">
+
+            <!-- Deck selection -->
+
+            <div class="flex flex-col gap-1">
+
+                <label for="flashcard-deck"
+                       class="text-sm font-medium">
+
+                    Deck
+
+                </label>
+
+                <InputSelect
+                    id="flashcard-deck"
+                    @bind-Value="Model.DeckId"
+                    disabled="@IsSaving"
+                    class="border rounded px-3 py-2">
+
+                    <option value="">
+                        Select a deck
+                    </option>
+
+                    @foreach (var deck in Decks)
+                    {
+                        <option value="@deck.Id">
+                            @deck.Name
+                        </option>
+                    }
+
+                </InputSelect>
+
+                <ValidationMessage
+                    For="@(() => Model.DeckId)" />
+
+            </div>
+
+            <!-- Question -->
+
+            <div class="flex flex-col gap-1">
+
+                <label for="flashcard-question"
+                       class="text-sm font-medium">
+
+                    Question / Front
+
+                </label>
+
+                <InputTextArea
+                    id="flashcard-question"
+                    @bind-Value="Model.Question"
+                    maxlength="10000"
+                    rows="4"
+                    disabled="@IsSaving"
+                    placeholder="Enter your question"
+                    class="border rounded px-3 py-2" />
+
+                <ValidationMessage
+                    For="@(() => Model.Question)" />
+
+            </div>
+
+            <!-- Answer -->
+
+            <div class="flex flex-col gap-1">
+
+                <label for="flashcard-answer"
+                       class="text-sm font-medium">
+
+                    Answer / Back
+
+                </label>
+
+                <InputTextArea
+                    id="flashcard-answer"
+                    @bind-Value="Model.Answer"
+                    maxlength="10000"
+                    rows="4"
+                    disabled="@IsSaving"
+                    placeholder="Enter the correct answer"
+                    class="border rounded px-3 py-2" />
+
+                <ValidationMessage
+                    For="@(() => Model.Answer)" />
+
+            </div>
+
+            <!-- Optional explanation -->
+
+            <div class="flex flex-col gap-1">
+
+                <label for="flashcard-explanation"
+                       class="text-sm font-medium">
+
+                    Explanation (Optional)
+
+                </label>
+
+                <InputTextArea
+                    id="flashcard-explanation"
+                    @bind-Value="Model.Explanation"
+                    maxlength="20000"
+                    rows="4"
+                    disabled="@IsSaving"
+                    placeholder="Enter additional information"
+                    class="border rounded px-3 py-2" />
+
+                <ValidationMessage
+                    For="@(() => Model.Explanation)" />
+
+            </div>
+
+            @if (IsEditing)
+            {
+                <p class="text-xs">
+
+                    Editing content version:
+                    @Model.ExpectedContentVersion
+
+                </p>
+            }
+
+            <!-- Form actions -->
+
+            <div class="flex flex-wrap gap-2">
+
+                <button type="submit"
+                        disabled="@(IsSaving || Decks.Count == 0)"
+                        class="border rounded px-4 py-2
+                               hover:bg-gray-100
+                               disabled:opacity-50">
+
+                    @(IsSaving
+                        ? "Saving..."
+                        : IsEditing
+                            ? "Save Changes"
+                            : "Create Flashcard")
+
+                </button>
+
+                <button type="button"
+                        disabled="@IsSaving"
+                        @onclick="CancelAsync"
+                        class="border rounded px-4 py-2
+                               hover:bg-gray-100
+                               disabled:opacity-50">
+
+                    Cancel
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </EditForm>
+
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public FlashcardFormDto Model { get; set; }
+        = new();
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<DeckDto> Decks { get; set; }
+        = Array.Empty<DeckDto>();
+
+    [Parameter]
+    public bool IsEditing { get; set; }
+
+    [Parameter]
+    public bool IsSaving { get; set; }
+
+    [Parameter]
+    public EventCallback OnSave { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private async Task SubmitAsync()
+    {
+        if (!IsSaving)
+        {
+            await OnSave.InvokeAsync();
+        }
+    }
+
+    private async Task CancelAsync()
+    {
+        if (!IsSaving)
+        {
+            await OnCancel.InvokeAsync();
+        }
+    }
+}

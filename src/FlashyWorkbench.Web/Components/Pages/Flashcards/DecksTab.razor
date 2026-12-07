@@ -139,16 +139,14 @@
                      class="border rounded-lg p-4
                             flex flex-col gap-3">
                     <div>
-                        <h3 class="text-lg font-semibold
-                                   break-words">
+                        <h3 class="text-lg font-semibold wrap-break-word">
                             @deck.Name
                         </h3>
 
                         @if (!string.IsNullOrWhiteSpace(
                             deck.Description))
                         {
-                            <p class="text-sm mt-1
-                                      break-words">
+                            <p class="text-sm mt-1 wrap-break-word">
                                 @deck.Description
                             </p>
                         }
