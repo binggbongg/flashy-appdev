@@ -78,8 +78,8 @@ public static class AuthEndpoints
             loggerFactory
                 .CreateLogger("ProfileProvisioning")
                 .LogError(
-                    "Application profile provisioning failed. Error type: {ErrorType}",
-                    ex.GetType().Name);
+                    ex,
+                    "Application profile provisioning failed.");
 
             return Results.LocalRedirect(
                 "/login?error=profile");
